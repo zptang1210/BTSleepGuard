@@ -201,12 +201,20 @@ struct MenuBarPopoverView: View {
                 Text(uninstallProgressText).font(.caption2)
             }
         } else if uninstallDone {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(s.uninstallComplete).font(.caption2)
-                Text(s.uninstallLoginItemReminder)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            // The "More" section (and its Quit button) below is hidden
+            // while uninstallDone is true, since none of its other rows
+            // (language, log, uninstall-again) still apply post-uninstall —
+            // so this is the only way left in the UI to quit.
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(s.uninstallComplete).font(.caption2)
+                    Text(s.uninstallLoginItemReminder)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(s.quit) { quitApp() }
+                    .buttonStyle(.borderedProminent)
             }
         } else if LaunchAtLogin.needsApproval {
             Text(s.loginItemNeedsApproval)
@@ -314,10 +322,18 @@ struct MenuBarPopoverView: View {
             }
             await MainActor.run {
                 isRunningUninstall = false
-                if case .success = result {
+                switch result {
+                case .success:
+                    // Deliberate, successful uninstall — show the completion
+                    // panel as-is. Do NOT refreshHealth() here: dependencies
+                    // are now genuinely gone and the toggle was just
+                    // disabled, so it would recompute needsSetup == true and
+                    // flip straight to the "Setup Required" screen, burying
+                    // the confirmation the user just triggered.
                     uninstallDone = true
+                case .failure:
+                    refreshHealth()
                 }
-                refreshHealth()
             }
         }
     }
