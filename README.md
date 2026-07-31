@@ -1,39 +1,41 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # BTSleepGuard
 
-一个 macOS 菜单栏工具：Mac 进入睡眠时自动关闭蓝牙，唤醒时自动恢复。
+A macOS menu bar app: automatically turns Bluetooth off when your Mac sleeps, and restores it on wake.
 
-## 依赖
+## Requirements
 
-- macOS 13 (Ventura) 或更新版本
+- macOS 13 (Ventura) or later
 - [Homebrew](https://brew.sh)
-- `blueutil` + `sleepwatcher`（首次运行时应用会自动引导安装）
+- `blueutil` + `sleepwatcher` (the app bootstraps these automatically on first run)
 
-## 安装
+## Installation
 
-去本仓库的 [Releases](../../releases) 页面下载最新的 `.dmg`，双击挂载后把 `BTSleepGuard.app` 拖进 `Applications` 文件夹。
+Download the latest `.dmg` from this repo's [Releases](../../releases) page, mount it, and drag `BTSleepGuard.app` into `Applications`.
 
-因为目前是 ad-hoc 签名、未经过 Apple 公证，首次双击会被 Gatekeeper 拦截，提示"无法打开，因为 Apple 无法检查其是否包含恶意软件"。解决办法二选一：
+The app is currently ad-hoc signed and not notarized by Apple, so the first launch will be blocked by Gatekeeper with "can't be opened because Apple cannot check it for malicious software." Two ways around this:
 
-- 右键 app → "打开" → 弹窗里再次选择"打开"（只需第一次）
-- 或终端执行：
+- Right-click the app → "Open" → choose "Open" again in the dialog (only needed once)
+- Or run in Terminal:
   ```
   xattr -cr /Applications/BTSleepGuard.app
   ```
 
-## 从源码构建
+## Building from source
 
 ```
 swift build -c release
 ```
 
-或者用脚本生成签名过的 `.app` bundle：
+Or use the script to produce a signed `.app` bundle:
 
 ```
 ./Scripts/build_app.sh
 cp -R dist/BTSleepGuard.app /Applications/
 ```
 
-## 卸载
+## Uninstalling
 
 ```
 ./Scripts/uninstall.sh
