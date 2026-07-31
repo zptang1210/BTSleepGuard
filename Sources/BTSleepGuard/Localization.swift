@@ -1,0 +1,222 @@
+import Foundation
+
+enum AppLanguage: String, CaseIterable {
+    case en
+    case zh
+
+    /// Add a new language by adding a case here, a prefix rule below, and a
+    /// full `Strings` value in `Loc`.
+    static func detect(from locale: Locale = .current) -> AppLanguage {
+        let code = locale.language.languageCode?.identifier ?? locale.identifier
+        if code.lowercased().hasPrefix("zh") { return .zh }
+        return .en
+    }
+}
+
+enum LanguagePreference: String, CaseIterable, Identifiable, Codable {
+    case system
+    case en
+    case zh
+
+    var id: String { rawValue }
+
+    func resolve() -> AppLanguage {
+        switch self {
+        case .system: return AppLanguage.detect()
+        case .en: return .en
+        case .zh: return .zh
+        }
+    }
+}
+
+struct Strings {
+    let mainToggleLabel: String
+    let confirmTitle: String
+    let confirmMessage: String
+    let confirmEnable: String
+    let cancel: String
+
+    let setupTitle: String
+    let setupDescription: String
+    let homebrewMissing: String
+    let installButton: String
+    let stepCheckHomebrew: String
+    let stepInstallPackages: String
+    let stepWriteScripts: String
+    let stepStartService: String
+    let stepVerify: String
+    let setupComplete: String
+    let failedAtStep: String
+
+    let dependencyBrokenBanner: String
+    let fixDependencies: String
+
+    let more: String
+
+    let launchAtLogin: String
+    let loginItemNeedsApproval: String
+
+    let language: String
+    let languageSystem: String
+    let languageEnglish: String
+    let languageChinese: String
+
+    let viewLog: String
+    let uninstallEverything: String
+    let uninstallConfirmTitle: String
+    let uninstallConfirmMessage: String
+    let uninstallButton: String
+    let uninstallStepDisableToggle: String
+    let uninstallStepUnregisterLogin: String
+    let uninstallStepStopService: String
+    let uninstallStepBrewUninstall: String
+    let uninstallStepRemoveFiles: String
+    let uninstallStepClearDefaults: String
+    let uninstallStepCleanupCache: String
+    let uninstallStepRemoveApp: String
+    let uninstallComplete: String
+    let uninstallLoginItemReminder: String
+
+    let logWindowTitle: String
+    let clearLog: String
+    let clearLogConfirm: String
+    let autoCleanup: String
+    let autoCleanupOff: String
+    let autoCleanup7Days: String
+    let autoCleanup30Days: String
+    let logEmpty: String
+
+    let quit: String
+    let close: String
+}
+
+enum Loc {
+    static func strings(for language: AppLanguage) -> Strings {
+        switch language {
+        case .en: return en
+        case .zh: return zh
+        }
+    }
+
+    static let en = Strings(
+        mainToggleLabel: "Auto-disable Bluetooth",
+        confirmTitle: "Before you enable this",
+        confirmMessage: "Turning Bluetooth fully off while asleep also disables Find My's offline-finding beacon for this Mac during that time. If it's lost or stolen while the lid is closed, you won't be able to locate it via Find My's offline network until it's reconnected to Wi-Fi or cellular.",
+        confirmEnable: "I understand, enable anyway",
+        cancel: "Cancel",
+
+        setupTitle: "Setup Required",
+        setupDescription: "BT Sleep Guard needs two small helper tools installed via Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake).",
+        homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
+        installButton: "Install",
+        stepCheckHomebrew: "Checking Homebrew…",
+        stepInstallPackages: "Installing blueutil and sleepwatcher…",
+        stepWriteScripts: "Installing sleep/wake scripts…",
+        stepStartService: "Starting background service…",
+        stepVerify: "Verifying…",
+        setupComplete: "Setup complete.",
+        failedAtStep: "Failed at step: ",
+
+        dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
+        fixDependencies: "Fix Dependencies",
+
+        more: "More",
+
+        launchAtLogin: "Launch at Login",
+        loginItemNeedsApproval: "Enable it in System Settings → General → Login Items & Extensions.",
+
+        language: "Language",
+        languageSystem: "System",
+        languageEnglish: "English",
+        languageChinese: "中文",
+
+        viewLog: "View Log",
+        uninstallEverything: "Uninstall Everything…",
+        uninstallConfirmTitle: "Uninstall BT Sleep Guard?",
+        uninstallConfirmMessage: "This removes blueutil, sleepwatcher, all related files, and this app. This cannot be undone.",
+        uninstallButton: "Uninstall",
+        uninstallStepDisableToggle: "Disabling auto-toggle and restoring Bluetooth state…",
+        uninstallStepUnregisterLogin: "Removing login item…",
+        uninstallStepStopService: "Stopping background service…",
+        uninstallStepBrewUninstall: "Uninstalling blueutil and sleepwatcher…",
+        uninstallStepRemoveFiles: "Removing sleep/wake scripts and state files…",
+        uninstallStepClearDefaults: "Clearing app preferences and history…",
+        uninstallStepCleanupCache: "Cleaning up Homebrew download cache…",
+        uninstallStepRemoveApp: "Removing the app…",
+        uninstallComplete: "Uninstall complete.",
+        uninstallLoginItemReminder: "If \"BT Sleep Guard\" still appears in System Settings → General → Login Items & Extensions, open that page, find \"BT Sleep Guard\" in the list, and turn it off (or select it and click \"–\" to remove it) — this app can no longer do that step for you after uninstalling.",
+
+        logWindowTitle: "BT Sleep Guard — Log",
+        clearLog: "Clear Log",
+        clearLogConfirm: "Clear all log entries? This cannot be undone.",
+        autoCleanup: "Auto-cleanup",
+        autoCleanupOff: "Off",
+        autoCleanup7Days: "Keep last 7 days",
+        autoCleanup30Days: "Keep last 30 days",
+        logEmpty: "No history yet.",
+
+        quit: "Quit",
+        close: "Close"
+    )
+
+    static let zh = Strings(
+        mainToggleLabel: "自动关闭蓝牙",
+        confirmTitle: "开启前请注意",
+        confirmMessage: "合盖睡眠期间完全关闭蓝牙，也会让「查找我的Mac」的离线定位信标在这段时间失效。如果电脑在合盖状态下丢失或被盗，在它重新连上Wi-Fi或蜂窝网络之前，无法通过查找我的Mac的离线网络定位到它。",
+        confirmEnable: "我知道，仍然开启",
+        cancel: "取消",
+
+        setupTitle: "需要完成设置",
+        setupDescription: "BT Sleep Guard 需要通过 Homebrew 安装两个小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。",
+        homebrewMissing: "未检测到 Homebrew，请先从 https://brew.sh 安装，然后重试。",
+        installButton: "一键安装",
+        stepCheckHomebrew: "正在检查 Homebrew…",
+        stepInstallPackages: "正在安装 blueutil 和 sleepwatcher…",
+        stepWriteScripts: "正在安装睡眠/唤醒脚本…",
+        stepStartService: "正在启动后台服务…",
+        stepVerify: "正在验证…",
+        setupComplete: "安装完成。",
+        failedAtStep: "失败于步骤：",
+
+        dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
+        fixDependencies: "修复依赖",
+
+        more: "更多",
+
+        launchAtLogin: "开机自动启动",
+        loginItemNeedsApproval: "请在「系统设置 → 通用 → 登录项与扩展」里手动启用。",
+
+        language: "语言",
+        languageSystem: "跟随系统",
+        languageEnglish: "English",
+        languageChinese: "中文",
+
+        viewLog: "查看日志",
+        uninstallEverything: "完全卸载…",
+        uninstallConfirmTitle: "确定要完全卸载吗？",
+        uninstallConfirmMessage: "这会移除 blueutil、sleepwatcher、全部相关文件以及本App本身，无法撤销。",
+        uninstallButton: "卸载",
+        uninstallStepDisableToggle: "正在关闭自动切换并恢复蓝牙状态…",
+        uninstallStepUnregisterLogin: "正在移除开机自启动…",
+        uninstallStepStopService: "正在停止后台服务…",
+        uninstallStepBrewUninstall: "正在卸载 blueutil 和 sleepwatcher…",
+        uninstallStepRemoveFiles: "正在删除睡眠/唤醒脚本与状态文件…",
+        uninstallStepClearDefaults: "正在清除App偏好设置与历史记录…",
+        uninstallStepCleanupCache: "正在清理 Homebrew 下载缓存…",
+        uninstallStepRemoveApp: "正在移除App本体…",
+        uninstallComplete: "卸载完成。",
+        uninstallLoginItemReminder: "如果「系统设置 → 通用 → 登录项与扩展」里仍显示 \"BT Sleep Guard\"，请打开该设置页面，在列表里找到它并关闭（或选中后点\"－\"移除）——App卸载后无法再从内部帮你完成这一步。",
+
+        logWindowTitle: "BT Sleep Guard — 日志",
+        clearLog: "清空日志",
+        clearLogConfirm: "清空全部日志记录？此操作无法撤销。",
+        autoCleanup: "自动清理",
+        autoCleanupOff: "关闭",
+        autoCleanup7Days: "只保留最近7天",
+        autoCleanup30Days: "只保留最近30天",
+        logEmpty: "暂无记录。",
+
+        quit: "退出",
+        close: "关闭"
+    )
+}
