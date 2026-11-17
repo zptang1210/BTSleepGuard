@@ -17,23 +17,37 @@ enum DependencyInstaller {
     }
 
     // MARK: - Embedded scripts
+    //
+    // Two independent settings drive these: `enabled` (Bluetooth) and
+    // `wifiEnabled` (Wi-Fi). Bluetooth goes through blueutil; Wi-Fi goes
+    // through the system's own `networksetup`, so it needs no extra
+    // dependency.
 
-    static let sleepScriptContent = """
+    /// Shared by both scripts: paths, the settings the app persists to
+    /// UserDefaults, and small helpers.
+    private static let scriptPreamble = """
     #!/bin/bash
     BLUEUTIL=/opt/homebrew/bin/blueutil
+    NETWORKSETUP=/usr/sbin/networksetup
     BUNDLE_ID=\(AppIdentifiers.bundleID)
     STATE_FILE="$HOME/.bluetooth_prev_state"
+    WIFI_STATE_FILE="$HOME/.wifi_prev_state"
     HISTORY_LOG="$HOME/Library/Application Support/BTSleepGuard/history.log"
 
-    ENABLED=$(defaults read "$BUNDLE_ID" enabled 2>/dev/null || echo 0)
+    BT_ENABLED=$(defaults read "$BUNDLE_ID" enabled 2>/dev/null || echo 0)
+    WIFI_ENABLED=$(defaults read "$BUNDLE_ID" wifiEnabled 2>/dev/null || echo 0)
     SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
-    [ "$ENABLED" != "1" ] && exit 0
-    [ "$SUSPENDED" == "1" ] && exit 0
 
-    mkdir -p "$(dirname "$HISTORY_LOG")"
-    "$BLUEUTIL" -p > "$STATE_FILE"
-    "$BLUEUTIL" -p 0
-    echo "$(date -u +%FT%TZ) sleepOff success prev=$(cat "$STATE_FILE")" >> "$HISTORY_LOG"
+    log() { echo "$(date -u +%FT%TZ) $*" >> "$HISTORY_LOG"; }
+    wifi_interface() {
+      "$NETWORKSETUP" -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/{getline; print $2; exit}'
+    }
+    wifi_power() { "$NETWORKSETUP" -getairportpower "$1" 2>/dev/null | awk '{print $NF}'; }
+
+    """
+
+    /// Shared tail: applies the log retention setting, then a hard cap.
+    private static let scriptLogCleanup = """
 
     RETENTION_DAYS=$(defaults read "$BUNDLE_ID" logRetentionDays 2>/dev/null || echo 30)
     if [ "$RETENTION_DAYS" != "0" ]; then
@@ -43,38 +57,87 @@ enum DependencyInstaller {
       fi
     fi
     tail -n 2000 "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
+
     """
 
-    static let wakeScriptContent = """
-    #!/bin/bash
-    BLUEUTIL=/opt/homebrew/bin/blueutil
-    BUNDLE_ID=\(AppIdentifiers.bundleID)
-    STATE_FILE="$HOME/.bluetooth_prev_state"
-    HISTORY_LOG="$HOME/Library/Application Support/BTSleepGuard/history.log"
+    static let sleepScriptContent = scriptPreamble + """
 
-    ENABLED=$(defaults read "$BUNDLE_ID" enabled 2>/dev/null || echo 0)
-    SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
-    [ "$ENABLED" != "1" ] && exit 0
     [ "$SUSPENDED" == "1" ] && exit 0
+    [ "$BT_ENABLED" != "1" ] && [ "$WIFI_ENABLED" != "1" ] && exit 0
 
     mkdir -p "$(dirname "$HISTORY_LOG")"
-    if [ -f "$STATE_FILE" ]; then
-      PREV=$(cat "$STATE_FILE")
-      "$BLUEUTIL" -p "$PREV"
-      echo "$(date -u +%FT%TZ) wakeRestore success prev=$PREV" >> "$HISTORY_LOG"
-    else
-      echo "$(date -u +%FT%TZ) wakeRestore skipped noPrevState" >> "$HISTORY_LOG"
+
+    if [ "$BT_ENABLED" == "1" ]; then
+      "$BLUEUTIL" -p > "$STATE_FILE"
+      "$BLUEUTIL" -p 0
+      log "sleepOff success prev=$(cat "$STATE_FILE")"
     fi
 
-    RETENTION_DAYS=$(defaults read "$BUNDLE_ID" logRetentionDays 2>/dev/null || echo 30)
-    if [ "$RETENTION_DAYS" != "0" ]; then
-      CUTOFF=$(date -u -v-"${RETENTION_DAYS}"d +%FT%TZ 2>/dev/null)
-      if [ -n "$CUTOFF" ]; then
-        awk -v c="$CUTOFF" '$1 >= c' "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
+    # WIFI_STATE_FILE is a marker, not a saved value: it exists only while
+    # Wi-Fi is off because of this script, and ~/.wakeup removes it once
+    # Wi-Fi is back on. If Wi-Fi is already off there is nothing to undo
+    # later, so no marker is written -- and an existing one (a previous
+    # sleep whose wake never ran) is left in place rather than lost.
+    if [ "$WIFI_ENABLED" == "1" ]; then
+      WIFI_IF=$(wifi_interface)
+      if [ -z "$WIFI_IF" ]; then
+        log "wifiSleepOff skipped noInterface"
+      elif [ "$(wifi_power "$WIFI_IF")" != "On" ]; then
+        log "wifiSleepOff skipped alreadyOff"
+      else
+        echo 1 > "$WIFI_STATE_FILE"
+        "$NETWORKSETUP" -setairportpower "$WIFI_IF" off
+        if [ "$(wifi_power "$WIFI_IF")" == "Off" ]; then
+          log "wifiSleepOff success"
+        else
+          rm -f "$WIFI_STATE_FILE"
+          log "wifiSleepOff failed"
+        fi
       fi
     fi
-    tail -n 2000 "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
-    """
+
+    """ + scriptLogCleanup
+
+    static let wakeScriptContent = scriptPreamble + """
+
+    RESTORE_BT=0
+    [ "$BT_ENABLED" == "1" ] && [ "$SUSPENDED" != "1" ] && RESTORE_BT=1
+    # A pending Wi-Fi marker is honored no matter what the settings say by
+    # now: it means ~/.sleep switched Wi-Fi off, and undoing that is always
+    # right.
+    [ "$RESTORE_BT" != "1" ] && [ ! -f "$WIFI_STATE_FILE" ] && exit 0
+
+    mkdir -p "$(dirname "$HISTORY_LOG")"
+
+    # Wi-Fi first -- rejoining a network is the slow part of waking up.
+    # The marker is only removed once Wi-Fi is confirmed on, so a failed
+    # attempt gets retried by the next wake or the next app launch.
+    if [ -f "$WIFI_STATE_FILE" ]; then
+      WIFI_IF=$(wifi_interface)
+      for _ in 1 2 3; do
+        "$NETWORKSETUP" -setairportpower "$WIFI_IF" on
+        [ "$(wifi_power "$WIFI_IF")" == "On" ] && break
+        sleep 1
+      done
+      if [ "$(wifi_power "$WIFI_IF")" == "On" ]; then
+        rm -f "$WIFI_STATE_FILE"
+        log "wifiWakeRestore success"
+      else
+        log "wifiWakeRestore failed"
+      fi
+    fi
+
+    if [ "$RESTORE_BT" == "1" ]; then
+      if [ -f "$STATE_FILE" ]; then
+        PREV=$(cat "$STATE_FILE")
+        "$BLUEUTIL" -p "$PREV"
+        log "wakeRestore success prev=$PREV"
+      else
+        log "wakeRestore skipped noPrevState"
+      fi
+    fi
+
+    """ + scriptLogCleanup
 
     // MARK: - Install
 
@@ -130,6 +193,26 @@ enum DependencyInstaller {
         }
     }
 
+    /// Called on every app launch. Setup writes ~/.sleep and ~/.wakeup
+    /// exactly once, so without this an updated app would keep running
+    /// whatever script versions the original install left behind.
+    ///
+    /// Only ever replaces scripts that are recognizably ours (they embed
+    /// our bundle ID): never creates them from nothing — that's install()'s
+    /// job, behind the Setup screen — and never touches a ~/.sleep or
+    /// ~/.wakeup someone wrote for their own sleepwatcher use.
+    static func refreshScriptsIfOutdated() {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let expected = [".sleep": sleepScriptContent, ".wakeup": wakeScriptContent]
+        var outdated = false
+        for (name, content) in expected {
+            guard let installed = try? String(contentsOf: home.appendingPathComponent(name), encoding: .utf8),
+                  installed.contains(AppIdentifiers.bundleID) else { return }
+            if installed != content { outdated = true }
+        }
+        if outdated { _ = writeScripts() }
+    }
+
     // MARK: - Uninstall
 
     static func uninstall(progress: @escaping (String) -> Void) async -> Result<Void, StepError> {
@@ -138,7 +221,11 @@ enum DependencyInstaller {
         let fm = FileManager.default
 
         progress(strings.uninstallStepDisableToggle)
-        await MainActor.run { AppState.shared.autoToggleEnabled = false }
+        await MainActor.run {
+            AppState.shared.autoToggleEnabled = false
+            AppState.shared.wifiAutoToggleEnabled = false
+        }
+        WiFiBridge.restoreIfPending()
         let stateFile = home.appendingPathComponent(".bluetooth_prev_state")
         if fm.fileExists(atPath: stateFile.path),
            let prevString = try? String(contentsOf: stateFile, encoding: .utf8) {
@@ -158,7 +245,7 @@ enum DependencyInstaller {
         _ = await runBrew(["uninstall", "sleepwatcher", "blueutil"])
 
         progress(strings.uninstallStepRemoveFiles)
-        for path in [".sleep", ".wakeup", ".bluetooth_prev_state"] {
+        for path in [".sleep", ".wakeup", ".bluetooth_prev_state", ".wifi_prev_state"] {
             try? fm.removeItem(at: home.appendingPathComponent(path))
         }
 

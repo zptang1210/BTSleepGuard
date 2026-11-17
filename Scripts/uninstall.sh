@@ -14,6 +14,14 @@ if [ -f "$HOME/.bluetooth_prev_state" ]; then
   fi
 fi
 
+echo "==> Restoring Wi-Fi (if we had forced it off)"
+if [ -f "$HOME/.wifi_prev_state" ]; then
+  WIFI_IF=$(/usr/sbin/networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/{getline; print $2; exit}')
+  if [ -n "$WIFI_IF" ]; then
+    /usr/sbin/networksetup -setairportpower "$WIFI_IF" on || true
+  fi
+fi
+
 echo "==> Removing login item (if registered)"
 osascript -e 'tell application "System Events" to if exists login item "BT Sleep Guard" then delete login item "BT Sleep Guard"' 2>/dev/null || true
 
@@ -24,7 +32,7 @@ echo "==> Uninstalling blueutil and sleepwatcher"
 /opt/homebrew/bin/brew uninstall sleepwatcher blueutil 2>/dev/null || true
 
 echo "==> Removing scripts and state files"
-rm -f "$HOME/.sleep" "$HOME/.wakeup" "$HOME/.bluetooth_prev_state"
+rm -f "$HOME/.sleep" "$HOME/.wakeup" "$HOME/.bluetooth_prev_state" "$HOME/.wifi_prev_state"
 
 echo "==> Clearing app preferences and history"
 defaults delete "$BUNDLE_ID" 2>/dev/null || true
@@ -39,7 +47,7 @@ rm -rf "/Applications/BTSleepGuard.app"
 echo
 echo "==> Verification (all lines below should show nothing found):"
 command -v blueutil sleepwatcher
-ls "$HOME/.sleep" "$HOME/.wakeup" "$HOME/.bluetooth_prev_state" 2>&1
+ls "$HOME/.sleep" "$HOME/.wakeup" "$HOME/.bluetooth_prev_state" "$HOME/.wifi_prev_state" 2>&1
 /opt/homebrew/bin/brew services list 2>/dev/null | grep sleepwatcher
 defaults read "$BUNDLE_ID" 2>&1
 

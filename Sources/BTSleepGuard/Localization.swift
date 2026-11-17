@@ -36,6 +36,9 @@ struct Strings {
     let confirmEnable: String
     let cancel: String
 
+    let wifiToggleLabel: String
+    let wifiConfirmMessage: String
+
     let setupTitle: String
     let setupDescription: String
     let homebrewMissing: String
@@ -105,6 +108,9 @@ enum Loc {
         confirmEnable: "I understand, enable anyway",
         cancel: "Cancel",
 
+        wifiToggleLabel: "Auto-disable Wi-Fi",
+        wifiConfirmMessage: "Turning Wi-Fi off while asleep takes this Mac offline until it wakes: no background sync (iCloud, Mail, Power Nap), no wake for network access, and Find My can't locate, lock, or erase it over the network. If Bluetooth is being turned off too, a sleeping Mac can't be located at all. Wi-Fi also needs a few seconds to reconnect after waking.",
+
         setupTitle: "Setup Required",
         setupDescription: "BT Sleep Guard needs two small helper tools installed via Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake).",
         homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
@@ -135,7 +141,7 @@ enum Loc {
         uninstallConfirmTitle: "Uninstall BT Sleep Guard?",
         uninstallConfirmMessage: "This removes blueutil, sleepwatcher, all related files, and this app. This cannot be undone.",
         uninstallButton: "Uninstall",
-        uninstallStepDisableToggle: "Disabling auto-toggle and restoring Bluetooth state…",
+        uninstallStepDisableToggle: "Disabling auto-toggle and restoring Bluetooth and Wi-Fi state…",
         uninstallStepUnregisterLogin: "Removing login item…",
         uninstallStepStopService: "Stopping background service…",
         uninstallStepBrewUninstall: "Uninstalling blueutil and sleepwatcher…",
@@ -165,6 +171,9 @@ enum Loc {
         confirmMessage: "合盖睡眠期间完全关闭蓝牙，也会让「查找我的Mac」的离线定位信标在这段时间失效。如果电脑在合盖状态下丢失或被盗，在它重新连上Wi-Fi或蜂窝网络之前，无法通过查找我的Mac的离线网络定位到它。",
         confirmEnable: "我知道，仍然开启",
         cancel: "取消",
+
+        wifiToggleLabel: "自动关闭 Wi-Fi",
+        wifiConfirmMessage: "合盖睡眠期间关闭Wi-Fi，这台Mac在唤醒前会完全离线：后台同步（iCloud、邮件、Power Nap）和「唤醒以供网络访问」都会停止，「查找我的Mac」也无法通过网络定位、锁定或抹掉它。如果蓝牙也同时被关闭，睡眠中的电脑将完全无法被定位。另外，唤醒后Wi-Fi需要几秒钟才能重新连上。",
 
         setupTitle: "需要完成设置",
         setupDescription: "BT Sleep Guard 需要通过 Homebrew 安装两个小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。",
@@ -196,7 +205,7 @@ enum Loc {
         uninstallConfirmTitle: "确定要完全卸载吗？",
         uninstallConfirmMessage: "这会移除 blueutil、sleepwatcher、全部相关文件以及本App本身，无法撤销。",
         uninstallButton: "卸载",
-        uninstallStepDisableToggle: "正在关闭自动切换并恢复蓝牙状态…",
+        uninstallStepDisableToggle: "正在关闭自动切换并恢复蓝牙和Wi-Fi状态…",
         uninstallStepUnregisterLogin: "正在移除开机自启动…",
         uninstallStepStopService: "正在停止后台服务…",
         uninstallStepBrewUninstall: "正在卸载 blueutil 和 sleepwatcher…",

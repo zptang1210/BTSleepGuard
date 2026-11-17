@@ -10,6 +10,7 @@ struct MenuBarPopoverView: View {
     @State private var installJustSucceeded = false
 
     @State private var showFindMyConfirm = false
+    @State private var showWiFiConfirm = false
     @State private var showUninstallConfirm = false
     @State private var isRunningUninstall = false
     @State private var uninstallProgressText = ""
@@ -32,7 +33,7 @@ struct MenuBarPopoverView: View {
 
     init() {
         let health = DependencyHealth.check()
-        _needsSetup = State(initialValue: !health.allHealthy && !AppState.shared.autoToggleEnabled)
+        _needsSetup = State(initialValue: !health.allHealthy && !AppState.shared.anyAutoToggleEnabled)
     }
 
     var body: some View {
@@ -59,24 +60,43 @@ struct MenuBarPopoverView: View {
     // swapped in via @State avoids the separate-presentation layer
     // entirely and just works, same as every other control in this popover.
 
+    /// Shown the first time each auto-disable toggle is switched on — one
+    /// panel per radio, since what you give up differs (Bluetooth: Find My's
+    /// offline beacon; Wi-Fi: everything that needs the network).
     @ViewBuilder
-    private func findMyConfirmView(_ s: Strings) -> some View {
+    private func tradeoffConfirmView(
+        _ s: Strings,
+        message: String,
+        onCancel: @escaping () -> Void,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(s.confirmTitle).font(.headline)
-            Text(s.confirmMessage)
+            Text(message)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(s.cancel) { showFindMyConfirm = false }
+                Button(s.cancel, action: onCancel)
                 Spacer()
-                Button(s.confirmEnable) {
-                    state.findMyTradeoffAcknowledged = true
-                    state.autoToggleEnabled = true
-                    showFindMyConfirm = false
-                }
-                .buttonStyle(.borderedProminent)
+                Button(s.confirmEnable, action: onConfirm)
+                    .buttonStyle(.borderedProminent)
             }
+        }
+    }
+
+    // Modeled on the macOS Wi-Fi menu's title row: a bold label on the
+    // left, the toggle flush to the right edge, spanning the full popover
+    // width — the rows that are deliberately full-width, same as Apple's.
+    @ViewBuilder
+    private func autoToggleRow(_ label: String, isOn: Bool, onChange: @escaping (Bool) -> Void) -> some View {
+        HStack {
+            Text(label).font(.headline)
+            Spacer()
+            Toggle("", isOn: Binding(get: { isOn }, set: onChange))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .disabled(!state.dependenciesHealthy)
         }
     }
 
@@ -174,23 +194,20 @@ struct MenuBarPopoverView: View {
         }
 
         if showFindMyConfirm {
-            findMyConfirmView(s)
-        } else {
-            // Modeled on the macOS Wi-Fi menu's title row: a bold label on
-            // the left, the toggle flush to the right edge, spanning the
-            // full popover width — the one row that's deliberately
-            // full-width, same as Apple's.
-            HStack {
-                Text(s.mainToggleLabel).font(.headline)
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { state.autoToggleEnabled },
-                    set: { newValue in handleToggle(newValue) }
-                ))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .disabled(!state.dependenciesHealthy)
+            tradeoffConfirmView(s, message: s.confirmMessage, onCancel: { showFindMyConfirm = false }) {
+                state.findMyTradeoffAcknowledged = true
+                state.autoToggleEnabled = true
+                showFindMyConfirm = false
             }
+        } else if showWiFiConfirm {
+            tradeoffConfirmView(s, message: s.wifiConfirmMessage, onCancel: { showWiFiConfirm = false }) {
+                state.wifiTradeoffAcknowledged = true
+                state.wifiAutoToggleEnabled = true
+                showWiFiConfirm = false
+            }
+        } else {
+            autoToggleRow(s.mainToggleLabel, isOn: state.autoToggleEnabled) { handleToggle($0) }
+            autoToggleRow(s.wifiToggleLabel, isOn: state.wifiAutoToggleEnabled) { handleWiFiToggle($0) }
         }
 
         if showUninstallConfirm {
@@ -305,6 +322,14 @@ struct MenuBarPopoverView: View {
         state.autoToggleEnabled = newValue
     }
 
+    private func handleWiFiToggle(_ newValue: Bool) {
+        if newValue && !state.wifiTradeoffAcknowledged {
+            showWiFiConfirm = true
+            return
+        }
+        state.wifiAutoToggleEnabled = newValue
+    }
+
     private func toggleLaunchAtLogin(_ enabled: Bool) {
         do {
             try LaunchAtLogin.setEnabled(enabled)
@@ -342,6 +367,6 @@ struct MenuBarPopoverView: View {
         let health = DependencyHealth.check()
         state.dependenciesHealthy = health.allHealthy
         state.launchAtLoginEnabled = LaunchAtLogin.isEnabled
-        needsSetup = !health.allHealthy && !state.autoToggleEnabled
+        needsSetup = !health.allHealthy && !state.anyAutoToggleEnabled
     }
 }

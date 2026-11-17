@@ -36,6 +36,17 @@ final class AppState: ObservableObject {
     @Published var findMyTradeoffAcknowledged: Bool {
         didSet { defaults.set(findMyTradeoffAcknowledged, forKey: "findMyAcknowledged") }
     }
+    /// Independent of `autoToggleEnabled`, and off by default. Wi-Fi and
+    /// Bluetooth share one combo chip (macOS reports wakes from either as
+    /// `wifibt`), so Bluetooth-off alone doesn't stop the Wi-Fi half from
+    /// waking the Mac — but taking a sleeping Mac fully offline costs more
+    /// than turning Bluetooth off does, hence a separate opt-in.
+    @Published var wifiAutoToggleEnabled: Bool {
+        didSet { defaults.set(wifiAutoToggleEnabled, forKey: "wifiEnabled") }
+    }
+    @Published var wifiTradeoffAcknowledged: Bool {
+        didSet { defaults.set(wifiTradeoffAcknowledged, forKey: "wifiAcknowledged") }
+    }
     @Published var logRetention: LogRetention {
         didSet { defaults.set(logRetention.rawValue, forKey: "logRetentionDays") }
     }
@@ -52,9 +63,13 @@ final class AppState: ObservableObject {
     var resolvedLanguage: AppLanguage { languagePreference.resolve() }
     var strings: Strings { Loc.strings(for: resolvedLanguage) }
 
+    var anyAutoToggleEnabled: Bool { autoToggleEnabled || wifiAutoToggleEnabled }
+
     private init() {
         autoToggleEnabled = defaults.bool(forKey: "enabled")
         findMyTradeoffAcknowledged = defaults.bool(forKey: "findMyAcknowledged")
+        wifiAutoToggleEnabled = defaults.bool(forKey: "wifiEnabled")
+        wifiTradeoffAcknowledged = defaults.bool(forKey: "wifiAcknowledged")
         let retentionRaw = defaults.object(forKey: "logRetentionDays") as? Int ?? LogRetention.thirtyDays.rawValue
         logRetention = LogRetention(rawValue: retentionRaw) ?? .thirtyDays
         let prefRaw = defaults.string(forKey: "languagePreference") ?? LanguagePreference.system.rawValue
@@ -70,6 +85,14 @@ final class AppState: ObservableObject {
         // Every launch (including one right after the user quit, which
         // suspends automation below) means live enforcement should resume.
         defaults.set(false, forKey: "automationSuspended")
+
+        // ~/.sleep and ~/.wakeup were written once, at setup time. Bring
+        // them up to date with this build's embedded versions, otherwise an
+        // app update that changes them (e.g. adding the Wi-Fi handling)
+        // would show a new toggle that the old scripts silently ignore.
+        DependencyInstaller.refreshScriptsIfOutdated()
+
+        WiFiBridge.restoreIfPending()
     }
 
     /// Not a user-facing setting — purely operational. sleepwatcher runs as
