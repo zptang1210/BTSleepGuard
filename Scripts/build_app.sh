@@ -20,6 +20,30 @@ cp "Resources/AppIcon.icns" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 cp "Resources/MenuBarIcon.png" "${APP_BUNDLE}/Contents/Resources/MenuBarIcon.png"
 chmod +x "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
+# macOS decides which generation of AppKit/SwiftUI behavior an app gets from
+# the SDK version recorded in its binary. SwiftPM's "swiftbuild" backend (the
+# default since Swift 6.4) records the deployment target (13.0) there instead
+# of the SDK the code was actually compiled against, and an app claiming the
+# macOS 13 SDK gets the old MenuBarExtra window sizing: the popover stops
+# following its content (it stays tall after a confirmation panel, then clips
+# the "More" section) and controls use the old metrics. Verified on macOS 26
+# with Swift 6.4; `swift build --build-system native` records it correctly.
+# So: check what got recorded, and put the real SDK version back if it's wrong.
+echo "==> Checking SDK version recorded in the binary"
+BINARY="${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
+ACTUAL_SDK="$(xcrun --show-sdk-version)"
+RECORDED_SDK="$(xcrun vtool -show-build "${BINARY}" | awk '$1 == "sdk" { print $2; exit }')"
+MIN_OS="$(xcrun vtool -show-build "${BINARY}" | awk '$1 == "minos" { print $2; exit }')"
+if [ "${RECORDED_SDK%%.*}" != "${ACTUAL_SDK%%.*}" ]; then
+    echo "    recorded ${RECORDED_SDK}, built against ${ACTUAL_SDK} -- correcting"
+    xcrun vtool -set-build-version macos "${MIN_OS}" "${ACTUAL_SDK}" -replace \
+        -output "${BINARY}.restamped" "${BINARY}"
+    mv "${BINARY}.restamped" "${BINARY}"
+    chmod +x "${BINARY}"
+else
+    echo "    ${RECORDED_SDK} (ok)"
+fi
+
 echo "==> Ad-hoc code signing"
 codesign --force --sign - --timestamp=none "${APP_BUNDLE}"
 

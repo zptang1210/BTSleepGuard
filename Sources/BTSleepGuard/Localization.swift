@@ -105,7 +105,7 @@ enum Loc {
         mainToggleLabel: "Auto-disable Bluetooth",
         confirmTitle: "Before you enable this",
         confirmMessage: "Turning Bluetooth fully off while asleep also disables Find My's offline-finding beacon for this Mac during that time. If it's lost or stolen while the lid is closed, you won't be able to locate it via Find My's offline network until it's reconnected to Wi-Fi or cellular.",
-        confirmEnable: "I understand, enable anyway",
+        confirmEnable: "Enable Anyway",
         cancel: "Cancel",
 
         wifiToggleLabel: "Auto-disable Wi-Fi",
