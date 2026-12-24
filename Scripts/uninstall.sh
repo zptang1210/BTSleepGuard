@@ -38,7 +38,10 @@ if [ -f "$DATA_DIR/wifi_off_by_us" ]; then
 fi
 
 echo "==> Removing login item (if registered)"
-osascript -e 'tell application "System Events" to if exists login item "BT Sleep Guard" then delete login item "BT Sleep Guard"' 2>/dev/null || true
+# The second name is the one the app had up to v0.1.0, here and further down.
+for name in "BlueFizz" "BT Sleep Guard"; do
+  osascript -e "tell application \"System Events\" to if exists login item \"$name\" then delete login item \"$name\"" 2>/dev/null || true
+done
 
 echo "==> Stopping and removing the background service"
 /bin/launchctl bootout "gui/$(id -u)/$AGENT" 2>/dev/null || true
@@ -84,11 +87,11 @@ rm -rf "$DATA_DIR"
 defaults delete "$BUNDLE_ID" 2>/dev/null || true
 
 echo "==> Removing the app"
-rm -rf "/Applications/BTSleepGuard.app"
+rm -rf "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app"
 
 echo
 echo "==> Verification (all lines below should show nothing found):"
-ls -d "/Applications/BTSleepGuard.app" "$DATA_DIR" "$AGENT_PLIST" 2>&1
+ls -d "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$DATA_DIR" "$AGENT_PLIST" 2>&1
 /bin/launchctl list | grep "$AGENT"
 defaults read "$BUNDLE_ID" 2>&1
 
@@ -99,6 +102,6 @@ if [ -n "$KEEP" ]; then
 fi
 
 echo
-echo "If \"BT Sleep Guard\" still appears in System Settings -> General ->"
+echo "If \"BlueFizz\" still appears in System Settings -> General ->"
 echo "Login Items & Extensions, open that page and remove it manually --"
 echo "this script/app can no longer do that step once uninstalled."

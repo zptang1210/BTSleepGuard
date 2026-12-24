@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>            <string>com.zhipengtang.btsleepguard</string>
-    <key>CFBundleName</key>                  <string>BTSleepGuard</string>
-    <key>CFBundleDisplayName</key>           <string>BT Sleep Guard</string>
-    <key>CFBundleExecutable</key>            <string>BTSleepGuard</string>
+    <key>CFBundleName</key>                  <string>BlueFizz</string>
+    <key>CFBundleDisplayName</key>           <string>BlueFizz</string>
+    <key>CFBundleExecutable</key>            <string>BlueFizz</string>
     <key>CFBundleIconFile</key>              <string>AppIcon</string>
     <key>CFBundlePackageType</key>           <string>APPL</string>
     <key>CFBundleShortVersionString</key>    <string>1.0</string>
