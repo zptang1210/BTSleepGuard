@@ -54,6 +54,7 @@ struct Strings {
     let dependencyBrokenBanner: String
     let fixDependencies: String
     let legacyScriptNotice: String
+    let formerAppNotice: String
 
     let more: String
 
@@ -117,7 +118,7 @@ enum Loc {
         wifiConfirmMessage: "Turning Wi-Fi off while asleep takes this Mac offline until it wakes: no background sync (iCloud, Mail, Power Nap), no wake for network access, and Find My can't locate, lock, or erase it over the network. If Bluetooth is being turned off too, a sleeping Mac can't be located at all. Wi-Fi also needs a few seconds to reconnect after waking.",
 
         setupTitle: "Setup Required",
-        setupDescription: "BT Sleep Guard needs two small helper tools from Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake). Setup installs whichever is missing and adds a background service that acts when your Mac sleeps and wakes.",
+        setupDescription: "BlueFizz needs two small helper tools from Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake). Setup installs whichever is missing and adds a background service that acts when your Mac sleeps and wakes.",
         homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
         installButton: "Install",
         stepCheckHomebrew: "Checking Homebrew…",
@@ -131,6 +132,7 @@ enum Loc {
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
         legacyScriptNotice: "~/.sleep or ~/.wakeup still contains a script from an older version of this app, with changes of yours. That script no longer does anything, and commands after it don't run. Please remove it from the file.",
+        formerAppNotice: "This app used to be called BTSleepGuard. The old version is still in the same folder and couldn't be moved to the Trash. Please move it there yourself.",
 
         more: "More",
 
@@ -144,7 +146,7 @@ enum Loc {
 
         viewLog: "View Log",
         uninstallEverything: "Uninstall Everything…",
-        uninstallConfirmTitle: "Uninstall BT Sleep Guard?",
+        uninstallConfirmTitle: "Uninstall BlueFizz?",
         uninstallConfirmMessage: "This removes the app, its background service, settings and history. This cannot be undone.",
         uninstallAlsoRemoves: "Also uninstalls from Homebrew: %@.",
         uninstallKeeps: "Stays installed, as something else may be using it: %@.",
@@ -159,9 +161,9 @@ enum Loc {
         uninstallStepCleanupCache: "Cleaning up Homebrew download cache…",
         uninstallStepRemoveApp: "Removing the app…",
         uninstallComplete: "Uninstall complete.",
-        uninstallLoginItemReminder: "If \"BT Sleep Guard\" still appears in System Settings → General → Login Items & Extensions, open that page, find \"BT Sleep Guard\" in the list, and turn it off (or select it and click \"–\" to remove it) — this app can no longer do that step for you after uninstalling.",
+        uninstallLoginItemReminder: "If \"BlueFizz\" still appears in System Settings → General → Login Items & Extensions, open that page, find \"BlueFizz\" in the list, and turn it off (or select it and click \"–\" to remove it) — this app can no longer do that step for you after uninstalling.",
 
-        logWindowTitle: "BT Sleep Guard — Log",
+        logWindowTitle: "BlueFizz — Log",
         clearLog: "Clear Log",
         clearLogConfirm: "Clear all log entries? This cannot be undone.",
         autoCleanup: "Auto-cleanup",
@@ -185,7 +187,7 @@ enum Loc {
         wifiConfirmMessage: "合盖睡眠期间关闭Wi-Fi，这台Mac在唤醒前会完全离线：后台同步（iCloud、邮件、Power Nap）和「唤醒以供网络访问」都会停止，「查找我的Mac」也无法通过网络定位、锁定或抹掉它。如果蓝牙也同时被关闭，睡眠中的电脑将完全无法被定位。另外，唤醒后Wi-Fi需要几秒钟才能重新连上。",
 
         setupTitle: "需要完成设置",
-        setupDescription: "BT Sleep Guard 需要两个 Homebrew 小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。安装时会补上缺少的工具，并添加一个在睡眠和唤醒时工作的后台服务。",
+        setupDescription: "BlueFizz 需要两个 Homebrew 小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。安装时会补上缺少的工具，并添加一个在睡眠和唤醒时工作的后台服务。",
         homebrewMissing: "未检测到 Homebrew，请先从 https://brew.sh 安装，然后重试。",
         installButton: "一键安装",
         stepCheckHomebrew: "正在检查 Homebrew…",
@@ -199,6 +201,7 @@ enum Loc {
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",
         legacyScriptNotice: "~/.sleep 或 ~/.wakeup 里还留着本App旧版的脚本，其中有你自己的改动。旧脚本已经不再起作用，写在它后面的命令也不会执行，请把旧脚本从文件里删掉。",
+        formerAppNotice: "本App以前叫 BTSleepGuard。旧版还在同一个文件夹里，没能自动移到废纸篓，请手动把它移过去。",
 
         more: "更多",
 
@@ -227,9 +230,9 @@ enum Loc {
         uninstallStepCleanupCache: "正在清理 Homebrew 下载缓存…",
         uninstallStepRemoveApp: "正在移除App本体…",
         uninstallComplete: "卸载完成。",
-        uninstallLoginItemReminder: "如果「系统设置 → 通用 → 登录项与扩展」里仍显示 \"BT Sleep Guard\"，请打开该设置页面，在列表里找到它并关闭（或选中后点\"－\"移除）——App卸载后无法再从内部帮你完成这一步。",
+        uninstallLoginItemReminder: "如果「系统设置 → 通用 → 登录项与扩展」里仍显示 \"BlueFizz\"，请打开该设置页面，在列表里找到它并关闭（或选中后点\"－\"移除）——App卸载后无法再从内部帮你完成这一步。",
 
-        logWindowTitle: "BT Sleep Guard — 日志",
+        logWindowTitle: "BlueFizz — 日志",
         clearLog: "清空日志",
         clearLogConfirm: "清空全部日志记录？此操作无法撤销。",
         autoCleanup: "自动清理",

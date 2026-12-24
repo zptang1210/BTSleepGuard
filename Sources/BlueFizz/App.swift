@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BTSleepGuardApp: App {
+struct BlueFizzApp: App {
     @ObservedObject private var state = AppState.shared
 
     var body: some Scene {

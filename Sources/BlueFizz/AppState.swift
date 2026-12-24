@@ -5,6 +5,9 @@ import Combine
 /// compile-time constant that non-MainActor code (DependencyInstaller's
 /// background install/uninstall work, the embedded shell scripts) needs to
 /// reference without an `await` hop just to read a string literal.
+///
+/// Still the app's former name (see FormerApp), and it has to stay that way:
+/// settings, permissions and the login item are all tied to it.
 enum AppIdentifiers {
     static let bundleID = "com.zhipengtang.btsleepguard"
 }
@@ -61,6 +64,8 @@ final class AppState: ObservableObject {
     @Published var dependenciesHealthy: Bool = true
     /// Likewise, for the note about ~/.sleep and ~/.wakeup.
     @Published var hasEditedLegacyScript: Bool = LegacySetup.hasEditedScript
+    /// And for the note about BTSleepGuard.app.
+    @Published var isFormerAppPresent: Bool = false
     @Published var isCheckingDependencies: Bool = false
 
     var resolvedLanguage: AppLanguage { languagePreference.resolve() }
@@ -95,6 +100,9 @@ final class AppState: ObservableObject {
         if defaults.object(forKey: "logRetentionDays") == nil {
             defaults.set(LogRetention.thirtyDays.rawValue, forKey: "logRetentionDays")
         }
+
+        FormerApp.replace()
+        isFormerAppPresent = FormerApp.isPresent
 
         // Every launch (including one right after the user quit, which
         // suspends automation below) means live enforcement should resume.

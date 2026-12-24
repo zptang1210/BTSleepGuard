@@ -140,7 +140,9 @@ enum DependencyInstaller {
         progress(strings.uninstallStepRemoveApp)
         // Deleting our own running bundle is safe on macOS — the process
         // keeps running from the already-open inode until it quits.
-        try? fm.removeItem(atPath: "/Applications/BTSleepGuard.app")
+        for name in ["BlueFizz", FormerApp.name] {
+            try? fm.removeItem(atPath: "/Applications/\(name).app")
+        }
 
         return .success(())
     }

@@ -235,6 +235,12 @@ struct MenuBarPopoverView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        if state.isFormerAppPresent {
+            Text(s.formerAppNotice)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
 
         if showUninstallConfirm {
             uninstallConfirmView(s)
@@ -406,6 +412,7 @@ struct MenuBarPopoverView: View {
         state.dependenciesHealthy = health.allHealthy
         state.launchAtLoginEnabled = LaunchAtLogin.isEnabled
         state.hasEditedLegacyScript = LegacySetup.hasEditedScript
+        state.isFormerAppPresent = FormerApp.isPresent
         needsSetup = !health.allHealthy && !state.anyAutoToggleEnabled
     }
 }

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Everything the app keeps on disk besides its settings, all of it in one
-/// folder of its own.
+/// folder of its own. That one has kept the app's former name (see FormerApp),
+/// so that history and state survive the update without having to be moved.
 enum AppFiles {
     /// The same folder as `folder`, the way a shell spells it.
     static let folderInShell = "$HOME/Library/Application Support/BTSleepGuard"
@@ -164,9 +165,9 @@ enum SleepWakeService {
     /// UserDefaults, and small helpers.
     private static let scriptPreamble = """
     #!/bin/bash
-    # Written by BT Sleep Guard and rewritten every time the app starts, so
-    # don't edit it. To run commands of your own on sleep and wake, put them in
-    # ~/.sleep and ~/.wakeup and run: brew services start sleepwatcher
+    # Written by BlueFizz and rewritten every time the app starts, so don't edit
+    # it. To run commands of your own on sleep and wake, put them in ~/.sleep
+    # and ~/.wakeup and run: brew services start sleepwatcher
     # The app leaves those two files alone.
     BLUEUTIL=/opt/homebrew/bin/blueutil
     NETWORKSETUP=/usr/sbin/networksetup
