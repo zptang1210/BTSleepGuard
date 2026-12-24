@@ -25,7 +25,19 @@ Wi-Fi 之所以需要单独开启，是因为代价更大：关掉 Wi-Fi 后，�
 
 - macOS 13 (Ventura) 或更新版本
 - [Homebrew](https://brew.sh)
-- `blueutil` + `sleepwatcher`（首次运行时应用会自动引导安装）
+- `blueutil` + `sleepwatcher`（首次运行时，应用会补装缺少的）
+
+## 安装时会添加什么
+
+在应用里点“一键安装”后，会为当前用户添加：
+
+- Homebrew 的 `blueutil` 和 `sleepwatcher`（已经有的不会重复安装）
+- 放在 `~/Library/Application Support/BTSleepGuard` 里的两个脚本
+- 一个在睡眠和唤醒时运行这两个脚本的后台服务：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+
+如果你本来就在用 sleepwatcher 跑自己的脚本，两者可以同时工作。应用不会改动你的 `~/.sleep`、`~/.wakeup`，也不会动 Homebrew 的 sleepwatcher 服务。
+
+v0.1.0 曾经把脚本放在这两个文件里。打开新版本时会自动迁移：如果文件内容与 v0.1.0 写入的完全一致，就删除；如果你改过，就原样保留，并提醒你自己删掉旧脚本那一段。
 
 ## 安装
 
@@ -54,6 +66,14 @@ cp -R dist/BTSleepGuard.app /Applications/
 
 ## 卸载
 
+在应用里选择“更多 → 完全卸载…”。如果应用打不开，就运行：
+
 ```
 ./Scripts/uninstall.sh
+```
+
+两种方式都只移除应用自己添加的东西。`blueutil` 和 `sleepwatcher` 只有在当初是由应用安装的情况下才会被卸载。v0.1.0 没有记录这一点，所以从 v0.1.0 升级上来的会保留。如果不需要它们，可以运行：
+
+```
+brew uninstall blueutil sleepwatcher
 ```

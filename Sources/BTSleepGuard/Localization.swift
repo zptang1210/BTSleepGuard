@@ -53,6 +53,7 @@ struct Strings {
 
     let dependencyBrokenBanner: String
     let fixDependencies: String
+    let legacyScriptNotice: String
 
     let more: String
 
@@ -68,6 +69,10 @@ struct Strings {
     let uninstallEverything: String
     let uninstallConfirmTitle: String
     let uninstallConfirmMessage: String
+    // These three take a list of Homebrew packages.
+    let uninstallAlsoRemoves: String
+    let uninstallKeeps: String
+    let uninstallKeptHint: String
     let uninstallButton: String
     let uninstallStepDisableToggle: String
     let uninstallStepUnregisterLogin: String
@@ -112,11 +117,11 @@ enum Loc {
         wifiConfirmMessage: "Turning Wi-Fi off while asleep takes this Mac offline until it wakes: no background sync (iCloud, Mail, Power Nap), no wake for network access, and Find My can't locate, lock, or erase it over the network. If Bluetooth is being turned off too, a sleeping Mac can't be located at all. Wi-Fi also needs a few seconds to reconnect after waking.",
 
         setupTitle: "Setup Required",
-        setupDescription: "BT Sleep Guard needs two small helper tools installed via Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake).",
+        setupDescription: "BT Sleep Guard needs two small helper tools from Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake). Setup installs whichever is missing and adds a background service that acts when your Mac sleeps and wakes.",
         homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
         installButton: "Install",
         stepCheckHomebrew: "Checking Homebrew…",
-        stepInstallPackages: "Installing blueutil and sleepwatcher…",
+        stepInstallPackages: "Installing missing Homebrew tools…",
         stepWriteScripts: "Installing sleep/wake scripts…",
         stepStartService: "Starting background service…",
         stepVerify: "Verifying…",
@@ -125,6 +130,7 @@ enum Loc {
 
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
+        legacyScriptNotice: "~/.sleep or ~/.wakeup still contains a script from an older version of this app, with changes of yours. That script no longer does anything, and commands after it don't run. Please remove it from the file.",
 
         more: "More",
 
@@ -139,12 +145,15 @@ enum Loc {
         viewLog: "View Log",
         uninstallEverything: "Uninstall Everything…",
         uninstallConfirmTitle: "Uninstall BT Sleep Guard?",
-        uninstallConfirmMessage: "This removes blueutil, sleepwatcher, all related files, and this app. This cannot be undone.",
+        uninstallConfirmMessage: "This removes the app, its background service, settings and history. This cannot be undone.",
+        uninstallAlsoRemoves: "Also uninstalls from Homebrew: %@.",
+        uninstallKeeps: "Stays installed, as something else may be using it: %@.",
+        uninstallKeptHint: "Still installed: %@. If you don't need it, run this in Terminal:",
         uninstallButton: "Uninstall",
         uninstallStepDisableToggle: "Disabling auto-toggle and restoring Bluetooth and Wi-Fi state…",
         uninstallStepUnregisterLogin: "Removing login item…",
         uninstallStepStopService: "Stopping background service…",
-        uninstallStepBrewUninstall: "Uninstalling blueutil and sleepwatcher…",
+        uninstallStepBrewUninstall: "Uninstalling Homebrew tools…",
         uninstallStepRemoveFiles: "Removing sleep/wake scripts and state files…",
         uninstallStepClearDefaults: "Clearing app preferences and history…",
         uninstallStepCleanupCache: "Cleaning up Homebrew download cache…",
@@ -176,11 +185,11 @@ enum Loc {
         wifiConfirmMessage: "合盖睡眠期间关闭Wi-Fi，这台Mac在唤醒前会完全离线：后台同步（iCloud、邮件、Power Nap）和「唤醒以供网络访问」都会停止，「查找我的Mac」也无法通过网络定位、锁定或抹掉它。如果蓝牙也同时被关闭，睡眠中的电脑将完全无法被定位。另外，唤醒后Wi-Fi需要几秒钟才能重新连上。",
 
         setupTitle: "需要完成设置",
-        setupDescription: "BT Sleep Guard 需要通过 Homebrew 安装两个小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。",
+        setupDescription: "BT Sleep Guard 需要两个 Homebrew 小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。安装时会补上缺少的工具，并添加一个在睡眠和唤醒时工作的后台服务。",
         homebrewMissing: "未检测到 Homebrew，请先从 https://brew.sh 安装，然后重试。",
         installButton: "一键安装",
         stepCheckHomebrew: "正在检查 Homebrew…",
-        stepInstallPackages: "正在安装 blueutil 和 sleepwatcher…",
+        stepInstallPackages: "正在安装缺少的 Homebrew 工具…",
         stepWriteScripts: "正在安装睡眠/唤醒脚本…",
         stepStartService: "正在启动后台服务…",
         stepVerify: "正在验证…",
@@ -189,6 +198,7 @@ enum Loc {
 
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",
+        legacyScriptNotice: "~/.sleep 或 ~/.wakeup 里还留着本App旧版的脚本，其中有你自己的改动。旧脚本已经不再起作用，写在它后面的命令也不会执行，请把旧脚本从文件里删掉。",
 
         more: "更多",
 
@@ -203,12 +213,15 @@ enum Loc {
         viewLog: "查看日志",
         uninstallEverything: "完全卸载…",
         uninstallConfirmTitle: "确定要完全卸载吗？",
-        uninstallConfirmMessage: "这会移除 blueutil、sleepwatcher、全部相关文件以及本App本身，无法撤销。",
+        uninstallConfirmMessage: "这会移除本App、它的后台服务、设置和历史记录，无法撤销。",
+        uninstallAlsoRemoves: "同时从 Homebrew 卸载：%@。",
+        uninstallKeeps: "以下工具会保留，因为可能有别的程序在用：%@。",
+        uninstallKeptHint: "%@ 仍保留着。如果不需要，可以在终端运行：",
         uninstallButton: "卸载",
         uninstallStepDisableToggle: "正在关闭自动切换并恢复蓝牙和Wi-Fi状态…",
         uninstallStepUnregisterLogin: "正在移除开机自启动…",
         uninstallStepStopService: "正在停止后台服务…",
-        uninstallStepBrewUninstall: "正在卸载 blueutil 和 sleepwatcher…",
+        uninstallStepBrewUninstall: "正在卸载 Homebrew 工具…",
         uninstallStepRemoveFiles: "正在删除睡眠/唤醒脚本与状态文件…",
         uninstallStepClearDefaults: "正在清除App偏好设置与历史记录…",
         uninstallStepCleanupCache: "正在清理 Homebrew 下载缓存…",

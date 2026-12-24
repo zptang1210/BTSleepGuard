@@ -1,7 +1,7 @@
 import ServiceManagement
 
 /// Wraps SMAppService for the UI app itself only. This is independent of
-/// sleepwatcher's own LaunchAgent (started via `brew services`), which
+/// the background service's LaunchAgent (see SleepWakeService), which
 /// handles the core sleep/wake automation regardless of whether this app
 /// is set to launch at login.
 enum LaunchAtLogin {

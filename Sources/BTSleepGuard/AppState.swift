@@ -17,9 +17,10 @@ enum LogRetention: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
 }
 
-/// Central settings store. Anything the shell scripts (~/.sleep, ~/.wakeup)
-/// also need to read is persisted to UserDefaults under `AppState.bundleID`,
-/// which they access via `defaults read/write AppState.bundleID <key>`.
+/// Central settings store. Anything the sleep/wake scripts (see
+/// SleepWakeService) also need to read is persisted to UserDefaults under
+/// `AppState.bundleID`, which they access via
+/// `defaults read/write AppState.bundleID <key>`.
 @MainActor
 final class AppState: ObservableObject {
     static let shared = AppState()
@@ -31,7 +32,7 @@ final class AppState: ObservableObject {
     private let defaults = UserDefaults.standard
 
     @Published var autoToggleEnabled: Bool {
-        didSet { defaults.set(autoToggleEnabled, forKey: "enabled") }
+        didSet { defaults.set(autoToggleEnabled, forKey: "bluetoothEnabled") }
     }
     @Published var findMyTradeoffAcknowledged: Bool {
         didSet { defaults.set(findMyTradeoffAcknowledged, forKey: "findMyAcknowledged") }
@@ -58,6 +59,8 @@ final class AppState: ObservableObject {
     /// Set by DependencyHealth's checks; not a user setting, just observed
     /// runtime state that drives the warning banner.
     @Published var dependenciesHealthy: Bool = true
+    /// Likewise, for the note about ~/.sleep and ~/.wakeup.
+    @Published var hasEditedLegacyScript: Bool = LegacySetup.hasEditedScript
     @Published var isCheckingDependencies: Bool = false
 
     var resolvedLanguage: AppLanguage { languagePreference.resolve() }
@@ -66,7 +69,18 @@ final class AppState: ObservableObject {
     var anyAutoToggleEnabled: Bool { autoToggleEnabled || wifiAutoToggleEnabled }
 
     private init() {
-        autoToggleEnabled = defaults.bool(forKey: "enabled")
+        // v0.1.0 called this setting "enabled". Its scripts still look for
+        // that name and exit if it isn't there, so removing it is also what
+        // switches off any of them that are still around (see LegacySetup).
+        let hasSettingsFromV010 = defaults.object(forKey: "enabled") != nil
+        if hasSettingsFromV010 {
+            if defaults.object(forKey: "bluetoothEnabled") == nil {
+                defaults.set(defaults.bool(forKey: "enabled"), forKey: "bluetoothEnabled")
+            }
+            defaults.removeObject(forKey: "enabled")
+        }
+
+        autoToggleEnabled = defaults.bool(forKey: "bluetoothEnabled")
         findMyTradeoffAcknowledged = defaults.bool(forKey: "findMyAcknowledged")
         wifiAutoToggleEnabled = defaults.bool(forKey: "wifiEnabled")
         wifiTradeoffAcknowledged = defaults.bool(forKey: "wifiAcknowledged")
@@ -86,11 +100,15 @@ final class AppState: ObservableObject {
         // suspends automation below) means live enforcement should resume.
         defaults.set(false, forKey: "automationSuspended")
 
-        // ~/.sleep and ~/.wakeup were written once, at setup time. Bring
-        // them up to date with this build's embedded versions, otherwise an
-        // app update that changes them (e.g. adding the Wi-Fi handling)
-        // would show a new toggle that the old scripts silently ignore.
-        DependencyInstaller.refreshScriptsIfOutdated()
+        if SleepWakeService.isInstalled {
+            SleepWakeService.update()
+        } else if hasSettingsFromV010 && LegacySetup.isPresent {
+            // Updating from v0.1.0: they already went through setup, so
+            // carry on where it left off instead of asking for it again. If
+            // this fails, the health check notices and offers to fix it.
+            if SleepWakeService.writeFiles() == nil { _ = SleepWakeService.start() }
+        }
+        Task { await LegacySetup.removeLeftovers() }
 
         WiFiBridge.restoreIfPending()
     }
@@ -98,10 +116,10 @@ final class AppState: ObservableObject {
     /// Not a user-facing setting — purely operational. sleepwatcher runs as
     /// its own launchd-supervised service independent of this app's
     /// process, so quitting alone wouldn't stop it from enforcing
-    /// `autoToggleEnabled`. Quitting sets this flag so ~/.sleep and
-    /// ~/.wakeup stand down while the app isn't running, WITHOUT touching
-    /// autoToggleEnabled itself — so the toggle position the user left it
-    /// in is exactly what's remembered (and resumed) next launch.
+    /// `autoToggleEnabled`. Quitting sets this flag so the scripts stand
+    /// down while the app isn't running, WITHOUT touching autoToggleEnabled
+    /// itself — so the toggle position the user left it in is exactly
+    /// what's remembered (and resumed) next launch.
     func suspendAutomationForQuit() {
         defaults.set(true, forKey: "automationSuspended")
     }

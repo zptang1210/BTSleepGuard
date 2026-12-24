@@ -12,6 +12,7 @@ struct MenuBarPopoverView: View {
     @State private var showFindMyConfirm = false
     @State private var showWiFiConfirm = false
     @State private var showUninstallConfirm = false
+    @State private var packagesToUninstall: [HomebrewPackage] = []
     @State private var isRunningUninstall = false
     @State private var uninstallProgressText = ""
     @State private var uninstallDone = false
@@ -104,10 +105,18 @@ struct MenuBarPopoverView: View {
     private func uninstallConfirmView(_ s: Strings) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(s.uninstallConfirmTitle).font(.headline)
-            Text(s.uninstallConfirmMessage)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                Text(s.uninstallConfirmMessage)
+                if !packagesToUninstall.isEmpty {
+                    Text(String(format: s.uninstallAlsoRemoves, names(packagesToUninstall)))
+                }
+                if !remainingPackages.isEmpty {
+                    Text(String(format: s.uninstallKeeps, names(remainingPackages)))
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button(s.cancel) { showUninstallConfirm = false }
                 Spacer()
@@ -117,6 +126,16 @@ struct MenuBarPopoverView: View {
                 }
             }
         }
+    }
+
+    /// The Homebrew packages the uninstall doesn't touch. Also correct once
+    /// it is done, when the others are no longer installed.
+    private var remainingPackages: [HomebrewPackage] {
+        HomebrewPackage.allCases.filter { $0.isInstalled && !packagesToUninstall.contains($0) }
+    }
+
+    private func names(_ packages: [HomebrewPackage]) -> String {
+        packages.map(\.rawValue).joined(separator: ", ")
     }
 
     // MARK: - Setup screen
@@ -210,6 +229,13 @@ struct MenuBarPopoverView: View {
             autoToggleRow(s.wifiToggleLabel, isOn: state.wifiAutoToggleEnabled) { handleWiFiToggle($0) }
         }
 
+        if state.hasEditedLegacyScript {
+            Text(s.legacyScriptNotice)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
         if showUninstallConfirm {
             uninstallConfirmView(s)
         } else if isRunningUninstall {
@@ -225,6 +251,15 @@ struct MenuBarPopoverView: View {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(s.uninstallComplete).font(.caption2)
+                    if !remainingPackages.isEmpty {
+                        Text(String(format: s.uninstallKeptHint, names(remainingPackages)))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("brew uninstall " + remainingPackages.map(\.rawValue).joined(separator: " "))
+                            .font(.system(.caption2, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
                     Text(s.uninstallLoginItemReminder)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -286,9 +321,12 @@ struct MenuBarPopoverView: View {
                     }
                     .buttonStyle(.plain)
 
-                    Button(s.uninstallEverything) { showUninstallConfirm = true }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                    Button(s.uninstallEverything) {
+                        packagesToUninstall = DependencyInstaller.packagesToUninstall
+                        showUninstallConfirm = true
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
 
                     Divider()
 
@@ -305,7 +343,7 @@ struct MenuBarPopoverView: View {
     // sleepwatcher runs as its own launchd-supervised background service,
     // independent of whether this UI process is alive — that's deliberate,
     // so a crash of this app alone doesn't disable the sleep/wake
-    // protection. Quitting suspends automation (~/.sleep and ~/.wakeup
+    // protection. Quitting suspends automation (the sleep/wake scripts
     // stand down, confirmed via direct testing) without touching the
     // toggle's on/off value itself, so the next launch remembers exactly
     // whether auto-disable was on or off and resumes accordingly.
@@ -367,6 +405,7 @@ struct MenuBarPopoverView: View {
         let health = DependencyHealth.check()
         state.dependenciesHealthy = health.allHealthy
         state.launchAtLoginEnabled = LaunchAtLogin.isEnabled
+        state.hasEditedLegacyScript = LegacySetup.hasEditedScript
         needsSetup = !health.allHealthy && !state.anyAutoToggleEnabled
     }
 }

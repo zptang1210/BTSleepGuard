@@ -26,6 +26,17 @@ enum BlueutilBridge {
         run(["-p", on ? "1" : "0"]) != nil
     }
 
+    /// Undoes a power-off by sleep.sh that wakeup.sh never got to undo. Only
+    /// needed right before uninstalling, otherwise the next wake does it.
+    ///
+    /// macOS counts blueutil as this app when the app runs it, and refuses it
+    /// Bluetooth access without NSBluetoothAlwaysUsageDescription in our
+    /// Info.plist. With that it asks the user, the first time.
+    static func restoreIfPending() {
+        guard FileManager.default.fileExists(atPath: AppFiles.bluetoothMarker.path) else { return }
+        setPowered(true)
+    }
+
     @discardableResult
     private static func run(_ arguments: [String]) -> String? {
         guard isInstalled else { return nil }

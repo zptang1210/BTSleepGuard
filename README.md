@@ -25,7 +25,19 @@ Wi-Fi is a separate opt-in because it costs more: with Wi-Fi off, a sleeping Mac
 
 - macOS 13 (Ventura) or later
 - [Homebrew](https://brew.sh)
-- `blueutil` + `sleepwatcher` (the app bootstraps these automatically on first run)
+- `blueutil` + `sleepwatcher` (the app installs whichever is missing on first run)
+
+## What setup adds
+
+Clicking Install in the app adds, for your user account only:
+
+- `blueutil` and `sleepwatcher` from Homebrew, if you don't have them yet
+- two scripts in `~/Library/Application Support/BTSleepGuard`
+- a background service that runs them on sleep and wake: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+
+If you already use sleepwatcher with scripts of your own, both work side by side. The app doesn't touch your `~/.sleep` and `~/.wakeup`, or Homebrew's sleepwatcher service.
+
+v0.1.0 did keep its scripts in those two files. When you open a newer version, it moves that setup over and deletes the files if they are exactly what v0.1.0 wrote. If you had changed them, it leaves them alone and asks you to take the old script out yourself.
 
 ## Installation
 
@@ -54,6 +66,14 @@ cp -R dist/BTSleepGuard.app /Applications/
 
 ## Uninstalling
 
+In the app, choose More → Uninstall Everything…. If the app won't open, run:
+
 ```
 ./Scripts/uninstall.sh
+```
+
+Either way, only what the app added is removed. `blueutil` and `sleepwatcher` are uninstalled only if setup had installed them. v0.1.0 didn't keep track of that, so if you started out with it, they stay. If you don't need them:
+
+```
+brew uninstall blueutil sleepwatcher
 ```

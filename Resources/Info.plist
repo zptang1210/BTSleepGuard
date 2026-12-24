@@ -14,5 +14,7 @@
     <key>LSUIElement</key>                   <true/>
     <key>NSPrincipalClass</key>              <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>       <true/>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Turns Bluetooth back on before uninstalling, if this app had switched it off. 卸载前，如果蓝牙是被本App关闭的，用来把它重新打开。</string>
 </dict>
 </plist>
