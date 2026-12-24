@@ -27,6 +27,8 @@ enum FormerApp {
         // is gone by now.
         let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist"))
         return info?["CFBundleIdentifier"] as? String == AppIdentifiers.bundleID
+            // Someone may have renamed this app to that. It isn't the old one.
+            && info?["CFBundleExecutable"] as? String == name
     }
 
     /// Quits the old app and moves it to the Trash. If macOS doesn't allow the

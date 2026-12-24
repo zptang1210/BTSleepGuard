@@ -11,6 +11,7 @@ set -uo pipefail
 BUNDLE_ID="com.zhipengtang.btsleepguard"
 AGENT="$BUNDLE_ID.sleepwatcher"
 AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT.plist"
+LOGIN_PLIST="$HOME/Library/LaunchAgents/$AGENT.login.plist"
 DATA_DIR="$HOME/Library/Application Support/BTSleepGuard"
 BREW=/opt/homebrew/bin/brew
 BLUEUTIL=/opt/homebrew/bin/blueutil
@@ -44,11 +45,11 @@ for name in "BlueFizz" "BT Sleep Guard"; do
 done
 
 echo "==> Stopping and removing the background service"
-# The other two are jobs that the app starts for a moment now and then.
-for job in "$AGENT" "$AGENT.wakeup" "$AGENT.access"; do
+# The others are jobs that run for a moment, after logging in or now and then.
+for job in "$AGENT" "$AGENT.login" "$AGENT.wakeup" "$AGENT.access"; do
   /bin/launchctl bootout "gui/$(id -u)/$job" 2>/dev/null || true
 done
-rm -f "$AGENT_PLIST"
+rm -f "$AGENT_PLIST" "$LOGIN_PLIST"
 
 if is_old_script "$HOME/.sleep" || is_old_script "$HOME/.wakeup"; then
   echo "==> Removing scripts of an older version from ~/.sleep and ~/.wakeup"
@@ -80,6 +81,8 @@ for package in blueutil sleepwatcher; do
 done
 if [ -n "$REMOVE" ]; then
   echo "==> Uninstalling from Homebrew:$REMOVE"
+  # Or else it removes other packages too, if they look no longer needed.
+  export HOMEBREW_NO_AUTOREMOVE=1
   # Unquoted on purpose: one argument per package.
   "$BREW" uninstall $REMOVE 2>/dev/null || true
   "$BREW" cleanup -s $REMOVE 2>/dev/null || true
@@ -94,7 +97,7 @@ rm -rf "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$HOME/Appl
 
 echo
 echo "==> Verification (all lines below should show nothing found):"
-ls -d "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$HOME/Applications/BlueFizz.app" "$DATA_DIR" "$AGENT_PLIST" 2>&1
+ls -d "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$HOME/Applications/BlueFizz.app" "$DATA_DIR" "$AGENT_PLIST" "$LOGIN_PLIST" 2>&1
 /bin/launchctl list | grep "$AGENT"
 defaults read "$BUNDLE_ID" 2>&1
 

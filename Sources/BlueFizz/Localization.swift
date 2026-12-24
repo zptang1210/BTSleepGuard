@@ -141,7 +141,7 @@ enum Loc {
 
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
-        serviceSwitchedOff: "The background service is switched off. Please turn on “sleepwatcher” in System Settings → General → Login Items & Extensions.",
+        serviceSwitchedOff: "The background service is switched off. Please turn on “sleepwatcher” in System Settings → General → Login Items & Extensions. If it's there twice, turn on both.",
         bluetoothAccessUndecided: "macOS is asking whether “sleepwatcher” may use Bluetooth. Please click Allow, or BlueFizz can't turn Bluetooth off. If macOS also asks about keystrokes, you can deny that.",
         bluetoothAccessRefused: "BlueFizz can't turn Bluetooth off, because “sleepwatcher” isn't allowed to use it. Please turn it on in System Settings → Privacy & Security → Bluetooth.",
         openSystemSettings: "Open System Settings",
@@ -151,7 +151,7 @@ enum Loc {
         more: "More",
 
         launchAtLogin: "Launch at Login",
-        loginItemNeedsApproval: "Enable it in System Settings → General → Login Items & Extensions.",
+        loginItemNeedsApproval: "To launch BlueFizz at login, allow it in System Settings → General → Login Items & Extensions.",
 
         language: "Language",
         languageSystem: "System",
@@ -217,7 +217,7 @@ enum Loc {
 
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",
-        serviceSwitchedOff: "后台服务被关掉了。请在「系统设置 → 通用 → 登录项与扩展」里打开“sleepwatcher”。",
+        serviceSwitchedOff: "后台服务被关掉了。请在「系统设置 → 通用 → 登录项与扩展」里打开“sleepwatcher”，如果有两个，都要打开。",
         bluetoothAccessUndecided: "macOS 正在询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则 BlueFizz 无法关闭蓝牙。如果还问到能否接收按键，可以拒绝。",
         bluetoothAccessRefused: "BlueFizz 无法关闭蓝牙，因为“sleepwatcher”没有使用蓝牙的权限。请在「系统设置 → 隐私与安全性 → 蓝牙」里打开它。",
         openSystemSettings: "打开系统设置",
@@ -227,7 +227,7 @@ enum Loc {
         more: "更多",
 
         launchAtLogin: "开机自动启动",
-        loginItemNeedsApproval: "请在「系统设置 → 通用 → 登录项与扩展」里手动启用。",
+        loginItemNeedsApproval: "要让 BlueFizz 开机自动启动，请在「系统设置 → 通用 → 登录项与扩展」里允许它。",
 
         language: "语言",
         languageSystem: "跟随系统",

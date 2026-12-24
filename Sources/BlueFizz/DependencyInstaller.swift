@@ -161,10 +161,16 @@ enum DependencyInstaller {
     // MARK: - Shared helpers
 
     /// Returns nil on success, otherwise what brew printed as the error.
+    ///
+    /// Left to itself, brew uses the occasion to remove every package that was
+    /// only installed for another one and isn't needed by any now. The user may
+    /// be using such a package all the same.
     static func runBrew(_ arguments: [String]) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                continuation.resume(returning: CommandLineTool.run("/opt/homebrew/bin/brew", arguments))
+                continuation.resume(returning: CommandLineTool.run(
+                    "/opt/homebrew/bin/brew", arguments, environment: ["HOMEBREW_NO_AUTOREMOVE": "1"]
+                ))
             }
         }
     }

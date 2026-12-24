@@ -131,13 +131,6 @@ final class AppState: ObservableObject {
 
         FormerApp.replace()
 
-        // For sleep.sh, which stops doing anything once the app is gone.
-        if let app = InstalledApp.url {
-            defaults.set(app.path, forKey: "appPath")
-        } else {
-            defaults.removeObject(forKey: "appPath")
-        }
-
         // Every launch (including one right after the user quit, which
         // suspends automation below) means live enforcement should resume.
         defaults.set(false, forKey: "automationSuspended")
@@ -171,7 +164,7 @@ final class AppState: ObservableObject {
         launchAtLoginEnabled = LaunchAtLogin.isEnabled
         hasEditedLegacyScript = LegacySetup.hasEditedScript
         isFormerAppPresent = FormerApp.isPresent
-        if dependenciesHealthy && autoToggleEnabled && bluetoothAccess != .allowed {
+        if dependenciesHealthy && (autoToggleEnabled || bluetoothAccess == .undecided) {
             checkBluetoothAccess()
         }
     }

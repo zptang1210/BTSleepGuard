@@ -410,7 +410,11 @@ struct MenuBarPopoverView: View {
             await DependencyInstaller.uninstall { step in
                 Task { @MainActor in uninstallProgressText = step }
             }
-            await MainActor.run { isRunningUninstall = false }
+            await MainActor.run {
+                // Whatever is still installed by now isn't going away.
+                packagesToUninstall = []
+                isRunningUninstall = false
+            }
         }
     }
 
