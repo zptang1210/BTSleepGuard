@@ -41,18 +41,25 @@ struct Strings {
 
     let setupTitle: String
     let setupDescription: String
+    let setupPermissions: String
     let homebrewMissing: String
     let installButton: String
     let stepCheckHomebrew: String
     let stepInstallPackages: String
+    let mayTakeMinutes: String
     let stepWriteScripts: String
     let stepStartService: String
     let stepVerify: String
-    let setupComplete: String
     let failedAtStep: String
+    /// Takes the command.
+    let brewErrorHint: String
 
     let dependencyBrokenBanner: String
     let fixDependencies: String
+    let serviceSwitchedOff: String
+    let bluetoothAccessUndecided: String
+    let bluetoothAccessRefused: String
+    let openSystemSettings: String
     let legacyScriptNotice: String
     let formerAppNotice: String
 
@@ -84,6 +91,7 @@ struct Strings {
     let uninstallStepCleanupCache: String
     let uninstallStepRemoveApp: String
     let uninstallComplete: String
+    let uninstallAppRemains: String
     let uninstallLoginItemReminder: String
 
     let logWindowTitle: String
@@ -110,7 +118,7 @@ enum Loc {
     static let en = Strings(
         mainToggleLabel: "Auto-disable Bluetooth",
         confirmTitle: "Before you enable this",
-        confirmMessage: "Turning Bluetooth fully off while asleep also disables Find My's offline-finding beacon for this Mac during that time. If it's lost or stolen while the lid is closed, you won't be able to locate it via Find My's offline network until it's reconnected to Wi-Fi or cellular.",
+        confirmMessage: "Turning Bluetooth fully off while asleep also disables Find My's offline-finding beacon for this Mac during that time. If it's lost or stolen while the lid is closed, you won't be able to locate it via Find My's offline network until it's reconnected to Wi-Fi or cellular. A Bluetooth keyboard or mouse can't wake it during that time either.",
         confirmEnable: "Enable Anyway",
         cancel: "Cancel",
 
@@ -119,18 +127,24 @@ enum Loc {
 
         setupTitle: "Setup Required",
         setupDescription: "BlueFizz needs two small helper tools from Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake). Setup installs whichever is missing and adds a background service that acts when your Mac sleeps and wakes.",
+        setupPermissions: "At the end, macOS asks whether “sleepwatcher” may use Bluetooth. Please click Allow, or Bluetooth can't be turned off. macOS may also ask whether it may receive keystrokes. BlueFizz doesn't need that, so you can deny it.",
         homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
         installButton: "Install",
         stepCheckHomebrew: "Checking Homebrew…",
         stepInstallPackages: "Installing missing Homebrew tools…",
+        mayTakeMinutes: "This can take a few minutes.",
         stepWriteScripts: "Installing sleep/wake scripts…",
         stepStartService: "Starting background service…",
         stepVerify: "Verifying…",
-        setupComplete: "Setup complete.",
         failedAtStep: "Failed at step: ",
+        brewErrorHint: "To see everything Homebrew says, run this in Terminal: %@",
 
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
+        serviceSwitchedOff: "The background service is switched off. Please turn on “sleepwatcher” in System Settings → General → Login Items & Extensions.",
+        bluetoothAccessUndecided: "macOS is asking whether “sleepwatcher” may use Bluetooth. Please click Allow, or BlueFizz can't turn Bluetooth off. If macOS also asks about keystrokes, you can deny that.",
+        bluetoothAccessRefused: "BlueFizz can't turn Bluetooth off, because “sleepwatcher” isn't allowed to use it. Please turn it on in System Settings → Privacy & Security → Bluetooth.",
+        openSystemSettings: "Open System Settings",
         legacyScriptNotice: "~/.sleep or ~/.wakeup still contains a script from an older version of this app, with changes of yours. That script no longer does anything, and commands after it don't run. Please remove it from the file.",
         formerAppNotice: "This app used to be called BTSleepGuard. The old version is still in the same folder and couldn't be moved to the Trash. Please move it there yourself.",
 
@@ -161,6 +175,7 @@ enum Loc {
         uninstallStepCleanupCache: "Cleaning up Homebrew download cache…",
         uninstallStepRemoveApp: "Removing the app…",
         uninstallComplete: "Uninstall complete.",
+        uninstallAppRemains: "The app itself is still there. Please move BlueFizz to the Trash yourself.",
         uninstallLoginItemReminder: "If \"BlueFizz\" still appears in System Settings → General → Login Items & Extensions, open that page, find \"BlueFizz\" in the list, and turn it off (or select it and click \"–\" to remove it) — this app can no longer do that step for you after uninstalling.",
 
         logWindowTitle: "BlueFizz — Log",
@@ -179,7 +194,7 @@ enum Loc {
     static let zh = Strings(
         mainToggleLabel: "自动关闭蓝牙",
         confirmTitle: "开启前请注意",
-        confirmMessage: "合盖睡眠期间完全关闭蓝牙，也会让「查找我的Mac」的离线定位信标在这段时间失效。如果电脑在合盖状态下丢失或被盗，在它重新连上Wi-Fi或蜂窝网络之前，无法通过查找我的Mac的离线网络定位到它。",
+        confirmMessage: "合盖睡眠期间完全关闭蓝牙，也会让「查找我的Mac」的离线定位信标在这段时间失效。如果电脑在合盖状态下丢失或被盗，在它重新连上Wi-Fi或蜂窝网络之前，无法通过查找我的Mac的离线网络定位到它。另外，这段时间里蓝牙键盘和鼠标也无法唤醒它。",
         confirmEnable: "我知道，仍然开启",
         cancel: "取消",
 
@@ -188,18 +203,24 @@ enum Loc {
 
         setupTitle: "需要完成设置",
         setupDescription: "BlueFizz 需要两个 Homebrew 小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。安装时会补上缺少的工具，并添加一个在睡眠和唤醒时工作的后台服务。",
+        setupPermissions: "安装结束时，macOS 会询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则无法关闭蓝牙。macOS 可能还会问它能否接收按键，BlueFizz 用不到这个权限，可以拒绝。",
         homebrewMissing: "未检测到 Homebrew，请先从 https://brew.sh 安装，然后重试。",
         installButton: "一键安装",
         stepCheckHomebrew: "正在检查 Homebrew…",
         stepInstallPackages: "正在安装缺少的 Homebrew 工具…",
+        mayTakeMinutes: "可能需要几分钟。",
         stepWriteScripts: "正在安装睡眠/唤醒脚本…",
         stepStartService: "正在启动后台服务…",
         stepVerify: "正在验证…",
-        setupComplete: "安装完成。",
         failedAtStep: "失败于步骤：",
+        brewErrorHint: "想看 Homebrew 的完整信息，可以在终端运行：%@",
 
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",
+        serviceSwitchedOff: "后台服务被关掉了。请在「系统设置 → 通用 → 登录项与扩展」里打开“sleepwatcher”。",
+        bluetoothAccessUndecided: "macOS 正在询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则 BlueFizz 无法关闭蓝牙。如果还问到能否接收按键，可以拒绝。",
+        bluetoothAccessRefused: "BlueFizz 无法关闭蓝牙，因为“sleepwatcher”没有使用蓝牙的权限。请在「系统设置 → 隐私与安全性 → 蓝牙」里打开它。",
+        openSystemSettings: "打开系统设置",
         legacyScriptNotice: "~/.sleep 或 ~/.wakeup 里还留着本App旧版的脚本，其中有你自己的改动。旧脚本已经不再起作用，写在它后面的命令也不会执行，请把旧脚本从文件里删掉。",
         formerAppNotice: "本App以前叫 BTSleepGuard。旧版还在同一个文件夹里，没能自动移到废纸篓，请手动把它移过去。",
 
@@ -230,6 +251,7 @@ enum Loc {
         uninstallStepCleanupCache: "正在清理 Homebrew 下载缓存…",
         uninstallStepRemoveApp: "正在移除App本体…",
         uninstallComplete: "卸载完成。",
+        uninstallAppRemains: "App 本身还在，请手动把 BlueFizz 移到废纸篓。",
         uninstallLoginItemReminder: "如果「系统设置 → 通用 → 登录项与扩展」里仍显示 \"BlueFizz\"，请打开该设置页面，在列表里找到它并关闭（或选中后点\"－\"移除）——App卸载后无法再从内部帮你完成这一步。",
 
         logWindowTitle: "BlueFizz — 日志",

@@ -44,7 +44,10 @@ for name in "BlueFizz" "BT Sleep Guard"; do
 done
 
 echo "==> Stopping and removing the background service"
-/bin/launchctl bootout "gui/$(id -u)/$AGENT" 2>/dev/null || true
+# The other two are jobs that the app starts for a moment now and then.
+for job in "$AGENT" "$AGENT.wakeup" "$AGENT.access"; do
+  /bin/launchctl bootout "gui/$(id -u)/$job" 2>/dev/null || true
+done
 rm -f "$AGENT_PLIST"
 
 if is_old_script "$HOME/.sleep" || is_old_script "$HOME/.wakeup"; then
@@ -87,11 +90,11 @@ rm -rf "$DATA_DIR"
 defaults delete "$BUNDLE_ID" 2>/dev/null || true
 
 echo "==> Removing the app"
-rm -rf "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app"
+rm -rf "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$HOME/Applications/BlueFizz.app"
 
 echo
 echo "==> Verification (all lines below should show nothing found):"
-ls -d "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$DATA_DIR" "$AGENT_PLIST" 2>&1
+ls -d "/Applications/BlueFizz.app" "/Applications/BTSleepGuard.app" "$HOME/Applications/BlueFizz.app" "$DATA_DIR" "$AGENT_PLIST" 2>&1
 /bin/launchctl list | grep "$AGENT"
 defaults read "$BUNDLE_ID" 2>&1
 

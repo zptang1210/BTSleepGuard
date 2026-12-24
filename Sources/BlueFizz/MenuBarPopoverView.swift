@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 struct MenuBarPopoverView: View {
@@ -7,7 +8,6 @@ struct MenuBarPopoverView: View {
     @State private var isRunningInstall = false
     @State private var installProgressText = ""
     @State private var installErrorText: String?
-    @State private var installJustSucceeded = false
 
     @State private var showFindMyConfirm = false
     @State private var showWiFiConfirm = false
@@ -15,7 +15,6 @@ struct MenuBarPopoverView: View {
     @State private var packagesToUninstall: [HomebrewPackage] = []
     @State private var isRunningUninstall = false
     @State private var uninstallProgressText = ""
-    @State private var uninstallDone = false
 
     // Apple's own menu-bar popovers (e.g. the Wi-Fi menu: a bold title +
     // toggle on the top row, a chevron-disclosure row that expands in
@@ -33,14 +32,19 @@ struct MenuBarPopoverView: View {
     @State private var needsSetup: Bool
 
     init() {
-        let health = DependencyHealth.check()
-        _needsSetup = State(initialValue: !health.allHealthy && !AppState.shared.anyAutoToggleEnabled)
+        _needsSetup = State(initialValue: Self.needsSetup(.shared))
+    }
+
+    private static func needsSetup(_ state: AppState) -> Bool {
+        !state.dependenciesHealthy && !state.anyAutoToggleEnabled
     }
 
     var body: some View {
         let s = state.strings
         VStack(alignment: .leading, spacing: 12) {
-            if needsSetup {
+            if isRunningUninstall || state.isUninstalled {
+                uninstallView(s)
+            } else if needsSetup {
                 setupView(s)
             } else {
                 mainView(s)
@@ -49,7 +53,7 @@ struct MenuBarPopoverView: View {
         .padding(16)
         .frame(width: 260)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear { refreshHealth() }
+        .onAppear { refresh() }
     }
 
     // MARK: - Inline confirmation panels
@@ -94,7 +98,7 @@ struct MenuBarPopoverView: View {
         HStack {
             Text(label).font(.headline)
             Spacer()
-            Toggle("", isOn: Binding(get: { isOn }, set: onChange))
+            Toggle(label, isOn: Binding(get: { isOn }, set: onChange))
                 .toggleStyle(.switch)
                 .labelsHidden()
                 .disabled(!state.dependenciesHealthy)
@@ -143,30 +147,45 @@ struct MenuBarPopoverView: View {
     @ViewBuilder
     private func setupView(_ s: Strings) -> some View {
         Text(s.setupTitle).font(.headline)
-        Text(s.setupDescription)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+        Group {
+            Text(s.setupDescription)
+            Text(s.setupPermissions)
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
 
+        installControls(s, buttonLabel: s.installButton)
+
+        Divider()
+        Button(s.quit) { state.quit() }
+    }
+
+    /// The button that runs setup, plus how it's going and what went wrong.
+    @ViewBuilder
+    private func installControls(_ s: Strings, buttonLabel: String) -> some View {
         if let installErrorText {
             Text(s.failedAtStep + installErrorText)
                 .font(.caption)
                 .foregroundStyle(.red)
+                .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
-
         if isRunningInstall {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text(installProgressText).font(.caption)
-            }
+            progressRow(installProgressText)
         } else {
-            Button(s.installButton) { runInstall() }
+            Button(buttonLabel) { runInstall() }
                 .buttonStyle(.borderedProminent)
         }
+    }
 
-        Divider()
-        Button(s.quit) { quitApp() }
+    private func progressRow(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(text)
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func runInstall() {
@@ -180,11 +199,10 @@ struct MenuBarPopoverView: View {
                 isRunningInstall = false
                 switch result {
                 case .success:
-                    installProgressText = state.strings.setupComplete
-                    refreshHealth()
+                    refresh()
+                    state.checkBluetoothAccess()
                 case .failure(let error):
                     installErrorText = "\(error.stepDescription) — \(error.detail)"
-                    installProgressText = ""
                 }
             }
         }
@@ -194,20 +212,27 @@ struct MenuBarPopoverView: View {
 
     @ViewBuilder
     private func mainView(_ s: Strings) -> some View {
-        if !state.dependenciesHealthy {
+        if state.isServiceSwitchedOff {
             VStack(alignment: .leading, spacing: 8) {
-                Text(s.dependencyBrokenBanner)
-                    .font(.callout)
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-                if isRunningInstall {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text(installProgressText).font(.caption)
-                    }
-                } else {
-                    Button(s.fixDependencies) { runInstall() }
-                }
+                problemText(s.serviceSwitchedOff)
+                Button(s.openSystemSettings) { SMAppService.openSystemSettingsLoginItems() }
+            }
+            Divider()
+        } else if !state.dependenciesHealthy {
+            VStack(alignment: .leading, spacing: 8) {
+                problemText(s.dependencyBrokenBanner)
+                installControls(s, buttonLabel: s.fixDependencies)
+            }
+            Divider()
+        } else if state.bluetoothAccess == .undecided {
+            Text(s.bluetoothAccessUndecided)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+        } else if state.bluetoothAccess == .refused && state.autoToggleEnabled {
+            VStack(alignment: .leading, spacing: 8) {
+                problemText(s.bluetoothAccessRefused)
+                Button(s.openSystemSettings) { openBluetoothPrivacySettings() }
             }
             Divider()
         }
@@ -244,36 +269,6 @@ struct MenuBarPopoverView: View {
 
         if showUninstallConfirm {
             uninstallConfirmView(s)
-        } else if isRunningUninstall {
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text(uninstallProgressText).font(.caption2)
-            }
-        } else if uninstallDone {
-            // The "More" section (and its Quit button) below is hidden
-            // while uninstallDone is true, since none of its other rows
-            // (language, log, uninstall-again) still apply post-uninstall —
-            // so this is the only way left in the UI to quit.
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(s.uninstallComplete).font(.caption2)
-                    if !remainingPackages.isEmpty {
-                        Text(String(format: s.uninstallKeptHint, names(remainingPackages)))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("brew uninstall " + remainingPackages.map(\.rawValue).joined(separator: " "))
-                            .font(.system(.caption2, design: .monospaced))
-                            .textSelection(.enabled)
-                    }
-                    Text(s.uninstallLoginItemReminder)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Button(s.quit) { quitApp() }
-                    .buttonStyle(.borderedProminent)
-            }
         } else if LaunchAtLogin.needsApproval {
             Text(s.loginItemNeedsApproval)
                 .font(.caption2)
@@ -281,7 +276,7 @@ struct MenuBarPopoverView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
 
-        if !showUninstallConfirm && !isRunningUninstall && !uninstallDone {
+        if !showUninstallConfirm {
             Divider()
 
             // "More" as an in-place disclosure row (chevron flips, content
@@ -306,7 +301,7 @@ struct MenuBarPopoverView: View {
                     HStack {
                         Text(s.launchAtLogin)
                         Spacer()
-                        Toggle("", isOn: Binding(
+                        Toggle(s.launchAtLogin, isOn: Binding(
                             get: { state.launchAtLoginEnabled },
                             set: { toggleLaunchAtLogin($0) }
                         ))
@@ -333,10 +328,11 @@ struct MenuBarPopoverView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
+                    .disabled(isRunningInstall)
 
                     Divider()
 
-                    Button(s.quit) { quitApp() }
+                    Button(s.quit) { state.quit() }
                         .buttonStyle(.plain)
                 }
                 .padding(.leading, 4)
@@ -344,19 +340,44 @@ struct MenuBarPopoverView: View {
         }
     }
 
-    // MARK: - Actions
-
-    // sleepwatcher runs as its own launchd-supervised background service,
-    // independent of whether this UI process is alive — that's deliberate,
-    // so a crash of this app alone doesn't disable the sleep/wake
-    // protection. Quitting suspends automation (the sleep/wake scripts
-    // stand down, confirmed via direct testing) without touching the
-    // toggle's on/off value itself, so the next launch remembers exactly
-    // whether auto-disable was on or off and resumes accordingly.
-    private func quitApp() {
-        state.suspendAutomationForQuit()
-        NSApplication.shared.terminate(nil)
+    private func problemText(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.red)
+            .fixedSize(horizontal: false, vertical: true)
     }
+
+    // MARK: - Uninstalling
+
+    /// Replaces everything else, since nothing else applies any more.
+    @ViewBuilder
+    private func uninstallView(_ s: Strings) -> some View {
+        if !state.isUninstalled {
+            progressRow(uninstallProgressText)
+        } else {
+            Text(s.uninstallComplete).font(.headline)
+            Group {
+                if FileManager.default.fileExists(atPath: Bundle.main.bundlePath) {
+                    Text(s.uninstallAppRemains)
+                }
+                if !remainingPackages.isEmpty {
+                    Text(String(format: s.uninstallKeptHint, names(remainingPackages)))
+                    Text("brew uninstall " + remainingPackages.map(\.rawValue).joined(separator: " "))
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.primary)
+                        .textSelection(.enabled)
+                }
+                Text(s.uninstallLoginItemReminder)
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            Button(s.quit) { state.quit() }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
+    // MARK: - Actions
 
     private func handleToggle(_ newValue: Bool) {
         if newValue && !state.findMyTradeoffAcknowledged {
@@ -386,33 +407,21 @@ struct MenuBarPopoverView: View {
     private func runUninstall() {
         isRunningUninstall = true
         Task {
-            let result = await DependencyInstaller.uninstall { step in
+            await DependencyInstaller.uninstall { step in
                 Task { @MainActor in uninstallProgressText = step }
             }
-            await MainActor.run {
-                isRunningUninstall = false
-                switch result {
-                case .success:
-                    // Deliberate, successful uninstall — show the completion
-                    // panel as-is. Do NOT refreshHealth() here: dependencies
-                    // are now genuinely gone and the toggle was just
-                    // disabled, so it would recompute needsSetup == true and
-                    // flip straight to the "Setup Required" screen, burying
-                    // the confirmation the user just triggered.
-                    uninstallDone = true
-                case .failure:
-                    refreshHealth()
-                }
-            }
+            await MainActor.run { isRunningUninstall = false }
         }
     }
 
-    private func refreshHealth() {
-        let health = DependencyHealth.check()
-        state.dependenciesHealthy = health.allHealthy
-        state.launchAtLoginEnabled = LaunchAtLogin.isEnabled
-        state.hasEditedLegacyScript = LegacySetup.hasEditedScript
-        state.isFormerAppPresent = FormerApp.isPresent
-        needsSetup = !health.allHealthy && !state.anyAutoToggleEnabled
+    private func openBluetoothPrivacySettings() {
+        let page = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Bluetooth"
+        if let url = URL(string: page) { NSWorkspace.shared.open(url) }
+    }
+
+    private func refresh() {
+        guard !isRunningUninstall else { return }
+        state.refresh()
+        needsSetup = Self.needsSetup(state)
     }
 }

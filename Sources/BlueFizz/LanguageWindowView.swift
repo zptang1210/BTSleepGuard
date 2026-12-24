@@ -25,7 +25,8 @@ struct LanguageWindowView: View {
             }
         }
         .padding(16)
-        .frame(minWidth: 220)
-        .fixedSize(horizontal: false, vertical: true)
+        // Not a minimum: a window that may be wider opens 900 points wide.
+        .frame(width: 220)
+        .fixedSize()
     }
 }
