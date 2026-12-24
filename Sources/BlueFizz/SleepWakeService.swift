@@ -1,4 +1,5 @@
 import Foundation
+import ServiceManagement
 
 /// Everything the app keeps on disk besides its settings, all of it in one
 /// folder of its own. That one has kept the app's former name (see FormerApp),
@@ -13,12 +14,24 @@ enum AppFiles {
     }
     static var sleepScript: URL { folder.appendingPathComponent("sleep.sh") }
     static var wakeScript: URL { folder.appendingPathComponent("wakeup.sh") }
+    static var accessScript: URL { folder.appendingPathComponent("access.sh") }
     static var historyLog: URL { folder.appendingPathComponent("history.log") }
 
     /// These two exist only while sleep.sh has that radio switched off: it
     /// creates them, wakeup.sh removes them once the radio is back on.
     static var bluetoothMarker: URL { folder.appendingPathComponent("bluetooth_off_by_us") }
     static var wifiMarker: URL { folder.appendingPathComponent("wifi_off_by_us") }
+
+    /// What access.sh found out.
+    static var accessResult: URL { folder.appendingPathComponent("bluetooth_access") }
+}
+
+/// Whether macOS lets the background service use Bluetooth.
+enum BluetoothAccess {
+    /// The user hasn't answered yet, or hasn't been asked.
+    case undecided
+    case refused
+    case allowed
 }
 
 /// The background half of the app: sleep.sh and wakeup.sh, plus a LaunchAgent
@@ -33,11 +46,14 @@ enum AppFiles {
 /// them, are left alone (see LegacySetup for the one exception).
 enum SleepWakeService {
     static let label = "\(AppIdentifiers.bundleID).sleepwatcher"
+    private static let loginLabel = "\(label).login"
     /// Homebrew keeps this path pointing at whichever version is installed.
     static let sleepwatcherPath = "/opt/homebrew/opt/sleepwatcher/sbin/sleepwatcher"
+    static let blueutilPath = "/opt/homebrew/bin/blueutil"
 
     private static let domain = "gui/\(getuid())"
-    private static var agentURL: URL {
+    private static var agentURL: URL { agentURL(label) }
+    private static func agentURL(_ label: String) -> URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(label).plist")
     }
@@ -45,17 +61,21 @@ enum SleepWakeService {
     private static var agentDefinition: [String: Any] {
         [
             "Label": label,
-            // sleepwatcher passes these commands to a shell. Without the
-            // inner quotes the shell splits the path at the space in
-            // "Application Support", and then nothing runs at all.
             "ProgramArguments": [
                 sleepwatcherPath,
-                "-s", "\"\(AppFiles.folderInShell)/sleep.sh\"",
-                "-w", "\"\(AppFiles.folderInShell)/wakeup.sh\"",
+                "-s", command(AppFiles.sleepScript),
+                "-w", command(AppFiles.wakeScript),
             ],
             "RunAtLoad": true,
             "KeepAlive": true,
         ]
+    }
+
+    /// sleepwatcher passes its commands to a shell. Without the quotes the
+    /// shell splits the path at the space in "Application Support", and then
+    /// nothing runs at all.
+    private static func command(_ script: URL) -> String {
+        "\"\(AppFiles.folderInShell)/\(script.lastPathComponent)\""
     }
 
     // MARK: - Status
@@ -66,6 +86,12 @@ enum SleepWakeService {
     static var scriptsInstalled: Bool {
         FileManager.default.isExecutableFile(atPath: AppFiles.sleepScript.path)
             && FileManager.default.isExecutableFile(atPath: AppFiles.wakeScript.path)
+    }
+
+    /// The user can switch the service off in System Settings, under Login
+    /// Items. Only the user can switch it on again then, launchd refuses to.
+    static var isSwitchedOffInSettings: Bool {
+        SMAppService.statusForLegacyPlist(at: agentURL) == .requiresApproval
     }
 
     /// Homebrew's own service, i.e. the one that belongs to the user.
@@ -83,13 +109,26 @@ enum SleepWakeService {
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: AppFiles.folder, withIntermediateDirectories: true)
-            for (url, content) in [(AppFiles.sleepScript, sleepScript), (AppFiles.wakeScript, wakeScript)] {
+            for (url, content) in [
+                (AppFiles.sleepScript, sleepScript),
+                (AppFiles.wakeScript, wakeScript),
+                (AppFiles.accessScript, accessScript),
+            ] {
                 try content.write(to: url, atomically: true, encoding: .utf8)
                 try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
             }
             try fm.createDirectory(at: agentURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try PropertyListSerialization.data(fromPropertyList: agentDefinition, format: .xml, options: 0)
-                .write(to: agentURL, options: .atomic)
+            for (url, definition) in [
+                (agentURL, agentDefinition),
+                // macOS restarts a sleeping Mac by itself to install an update,
+                // and then there is no wake to switch the radios on again. This
+                // does it after the next login, if there is anything to do. It
+                // is never started from here.
+                (agentURL(loginLabel), oneTimeJob(loginLabel, running: AppFiles.wakeScript)),
+            ] {
+                try PropertyListSerialization.data(fromPropertyList: definition, format: .xml, options: 0)
+                    .write(to: url, options: .atomic)
+            }
             return nil
         } catch {
             return error.localizedDescription
@@ -97,16 +136,16 @@ enum SleepWakeService {
     }
 
     static func start() -> String? {
-        stop()
+        stop(label)
         return launchctl("bootstrap", domain, agentURL.path)
     }
 
-    private static func stop() {
+    private static func stop(_ label: String) {
         launchctl("bootout", "\(domain)/\(label)")
         // Normally gone by the time bootout returns. That isn't guaranteed
         // though, and launchd refuses to start a job it is still stopping.
         var checks = 0
-        while isRunning, checks < 30 {
+        while isLoaded(label), checks < 30 {
             usleep(100_000)
             checks += 1
         }
@@ -117,32 +156,97 @@ enum SleepWakeService {
     /// originally installed version wrote.
     static func update() {
         let agentChanged = NSDictionary(contentsOf: agentURL)?.isEqual(to: agentDefinition) != true
-        if writeFiles() == nil, agentChanged {
+        if writeFiles() == nil, agentChanged || !isRunning, !isSwitchedOffInSettings {
             _ = start()
         }
     }
 
     static func remove() {
-        stop()
-        try? FileManager.default.removeItem(at: agentURL)
+        for label in [label, loginLabel, oneTimeLabel(AppFiles.wakeScript), oneTimeLabel(AppFiles.accessScript)] {
+            stop(label)
+            try? FileManager.default.removeItem(at: agentURL(label))
+        }
     }
 
     @discardableResult
     private static func launchctl(_ arguments: String...) -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        process.arguments = arguments
-        let errorPipe = Pipe()
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = errorPipe
-        do {
-            try process.run()
-        } catch {
-            return error.localizedDescription
+        CommandLineTool.run("/bin/launchctl", arguments)
+    }
+
+    // MARK: - Running a script right away
+
+    /// For when the Mac never got to run wakeup.sh after sleep.sh. The one that
+    /// runs after logging in covers most of that, but not if the service was
+    /// removed or switched off meanwhile, for example. Returns once the radios
+    /// are back on, or after 15 seconds.
+    static func restoreRadios() async {
+        guard hasRadioSwitchedOff else { return }
+        runOnce(AppFiles.wakeScript)
+        for _ in 0..<60 where hasRadioSwitchedOff {
+            try? await Task.sleep(nanoseconds: 250_000_000)
         }
-        let errorText = String(decoding: errorPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        process.waitUntilExit()
-        return process.terminationStatus == 0 ? nil : errorText
+    }
+
+    private static var hasRadioSwitchedOff: Bool {
+        [AppFiles.bluetoothMarker, AppFiles.wifiMarker].contains {
+            FileManager.default.fileExists(atPath: $0.path)
+        }
+    }
+
+    /// Finds out whether the service may use Bluetooth, and makes macOS ask the
+    /// user if it hasn't done so yet. Doesn't wait for the result, which
+    /// `bluetoothAccess` has about a second later, or as soon as the user has
+    /// answered.
+    static func checkBluetoothAccess() {
+        try? FileManager.default.removeItem(at: AppFiles.accessResult)
+        runOnce(AppFiles.accessScript)
+    }
+
+    static var bluetoothAccess: BluetoothAccess? {
+        let result = try? String(contentsOf: AppFiles.accessResult, encoding: .utf8)
+        switch result?.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "0": return .undecided
+        case "1", "2": return .refused
+        case "3": return .allowed
+        default: return nil
+        }
+    }
+
+    /// Has launchd run a script now, the way the service would on sleep or wake.
+    private static func runOnce(_ script: URL) {
+        let label = oneTimeLabel(script)
+        let file = AppFiles.folder.appendingPathComponent("\(label).plist")
+        stop(label)
+        do {
+            try PropertyListSerialization
+                .data(fromPropertyList: oneTimeJob(label, running: script), format: .xml, options: 0)
+                .write(to: file)
+        } catch {
+            return
+        }
+        launchctl("bootstrap", domain, file.path)
+    }
+
+    private static func oneTimeLabel(_ script: URL) -> String {
+        "\(label).\(script.deletingPathExtension().lastPathComponent)"
+    }
+
+    /// Runs a script as soon as launchd loads it, and is done then.
+    ///
+    /// The app can't simply run it itself. macOS doesn't give access to
+    /// Bluetooth to blueutil but to what launchd had started, here sleepwatcher.
+    /// Started by the app, blueutil would count as the app: macOS would ask the
+    /// user another time, and the answer would say nothing about the service.
+    ///
+    /// sleepwatcher has no option to just run something, but it can run a
+    /// command once nobody has touched the Mac for a while. Here that is for
+    /// 0.1 seconds (-t counts tenths), and the command then ends sleepwatcher.
+    private static func oneTimeJob(_ label: String, running script: URL) -> [String: Any] {
+        [
+            "Label": label,
+            "ProgramArguments": [sleepwatcherPath, "-t", "1", "-i", "\(command(script)); kill $PPID"],
+            "RunAtLoad": true,
+        ]
     }
 
     // MARK: - Scripts
@@ -169,7 +273,7 @@ enum SleepWakeService {
     # it. To run commands of your own on sleep and wake, put them in ~/.sleep
     # and ~/.wakeup and run: brew services start sleepwatcher
     # The app leaves those two files alone.
-    BLUEUTIL=/opt/homebrew/bin/blueutil
+    BLUEUTIL=\(blueutilPath)
     NETWORKSETUP=/usr/sbin/networksetup
     BUNDLE_ID=\(AppIdentifiers.bundleID)
     DATA_DIR="\(AppFiles.folderInShell)"
@@ -182,7 +286,14 @@ enum SleepWakeService {
     SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
 
     log() { echo "$(date -u +%FT%TZ) $*" >> "$HISTORY_LOG"; }
-    bt_power() { "$BLUEUTIL" -p 2>/dev/null; }
+    # Without an argument it prints whether Bluetooth is on, 0 and 1 switch it.
+    # The time limit is there because blueutil doesn't come back for as long as
+    # macOS is asking the user whether Bluetooth may be used.
+    bluetooth() {
+      local state=""
+      read -r -t 10 state < <("$BLUEUTIL" -p "$@" 2>/dev/null; echo)
+      echo "$state"
+    }
     wifi_interface() {
       "$NETWORKSETUP" -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/{getline; print $2; exit}'
     }
@@ -193,38 +304,48 @@ enum SleepWakeService {
     /// Shared tail: applies the log retention setting, then a hard cap.
     private static let scriptLogCleanup = """
 
+    # Not one name for all, as two of these scripts may be at it at the same time.
+    TRIMMED="$HISTORY_LOG.$$"
     RETENTION_DAYS=$(defaults read "$BUNDLE_ID" logRetentionDays 2>/dev/null || echo 30)
     if [ "$RETENTION_DAYS" != "0" ]; then
       CUTOFF=$(date -u -v-"${RETENTION_DAYS}"d +%FT%TZ 2>/dev/null)
       if [ -n "$CUTOFF" ]; then
-        awk -v c="$CUTOFF" '$1 >= c' "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
+        awk -v c="$CUTOFF" '$1 >= c' "$HISTORY_LOG" > "$TRIMMED" && mv "$TRIMMED" "$HISTORY_LOG"
       fi
     fi
-    tail -n 2000 "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
+    tail -n 2000 "$HISTORY_LOG" > "$TRIMMED" && mv "$TRIMMED" "$HISTORY_LOG"
 
     """
 
-    private static let sleepScript = scriptPreamble + """
+    private static var sleepScript: String { scriptPreamble + """
 
     [ "$SUSPENDED" == "1" ] && exit 0
     [ "$BT_ENABLED" != "1" ] && [ "$WIFI_ENABLED" != "1" ] && exit 0
+
+    # Someone deleted the app without uninstalling it, so there would be no way
+    # to switch this off any more.
+    APP=\(quotedForShell(InstalledApp.url?.path ?? ""))
+    [ -n "$APP" ] && [ ! -e "$APP" ] && ! /usr/bin/pgrep -qx BlueFizz && exit 0
 
     # The marker files exist only while a radio is off because of this script,
     # and wakeup.sh removes them once it is back on. If a radio is already off
     # there is nothing to undo later, so no marker is written -- and an
     # existing one (a previous sleep whose wake never ran) is left in place
-    # rather than lost.
+    # rather than lost. A marker also stays if switching off seems to have
+    # failed: switching on a radio that is on does no harm.
+    # They are created again at the end in case the Mac goes back to sleep right
+    # after logging in. A wakeup.sh that was started by the login may still be
+    # running then, and it may just have removed them.
     if [ "$BT_ENABLED" == "1" ]; then
-      case "$(bt_power)" in
+      case "$(bluetooth)" in
         1)
-          echo 1 > "$BT_MARKER"
-          "$BLUEUTIL" -p 0
-          if [ "$(bt_power)" == "0" ]; then
+          touch "$BT_MARKER" && bluetooth 0 >/dev/null
+          if [ "$(bluetooth)" == "0" ]; then
             log "sleepOff success"
           else
-            rm -f "$BT_MARKER"
             log "sleepOff failed"
           fi
+          touch "$BT_MARKER"
           ;;
         0) log "sleepOff skipped alreadyOff" ;;
         *) log "sleepOff failed noState" ;;
@@ -238,18 +359,21 @@ enum SleepWakeService {
       elif [ "$(wifi_power "$WIFI_IF")" != "On" ]; then
         log "wifiSleepOff skipped alreadyOff"
       else
-        echo 1 > "$WIFI_MARKER"
-        "$NETWORKSETUP" -setairportpower "$WIFI_IF" off
+        touch "$WIFI_MARKER" && "$NETWORKSETUP" -setairportpower "$WIFI_IF" off
         if [ "$(wifi_power "$WIFI_IF")" == "Off" ]; then
           log "wifiSleepOff success"
         else
-          rm -f "$WIFI_MARKER"
           log "wifiSleepOff failed"
         fi
+        touch "$WIFI_MARKER"
       fi
     fi
 
-    """ + scriptLogCleanup
+    """ + scriptLogCleanup }
+
+    private static func quotedForShell(_ text: String) -> String {
+        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
 
     private static let wakeScript = scriptPreamble + """
 
@@ -258,32 +382,68 @@ enum SleepWakeService {
     [ ! -f "$BT_MARKER" ] && [ ! -f "$WIFI_MARKER" ] && exit 0
 
     # Wi-Fi first -- rejoining a network is the slow part of waking up.
-    # A marker is only removed once its radio is confirmed on, so a failed
-    # attempt gets retried by the next wake.
+    # Right after waking up a radio may not be ready yet, hence the attempts. A
+    # marker is only removed once its radio is confirmed on, so if they all
+    # fail, the next wake tries again.
     if [ -f "$WIFI_MARKER" ]; then
-      WIFI_IF=$(wifi_interface)
+      RESULT=failed
       for _ in 1 2 3; do
+        WIFI_IF=$(wifi_interface)
         "$NETWORKSETUP" -setairportpower "$WIFI_IF" on
-        [ "$(wifi_power "$WIFI_IF")" == "On" ] && break
+        if [ "$(wifi_power "$WIFI_IF")" == "On" ]; then
+          rm -f "$WIFI_MARKER"
+          RESULT=success
+          break
+        fi
         sleep 1
       done
-      if [ "$(wifi_power "$WIFI_IF")" == "On" ]; then
-        rm -f "$WIFI_MARKER"
-        log "wifiWakeRestore success"
-      else
-        log "wifiWakeRestore failed"
-      fi
+      log "wifiWakeRestore $RESULT"
     fi
 
     if [ -f "$BT_MARKER" ]; then
-      "$BLUEUTIL" -p 1
-      if [ "$(bt_power)" == "1" ]; then
-        rm -f "$BT_MARKER"
-        log "wakeRestore success"
-      else
-        log "wakeRestore failed"
-      fi
+      RESULT=failed
+      for _ in 1 2 3; do
+        bluetooth 1 >/dev/null
+        if [ "$(bluetooth)" == "1" ]; then
+          rm -f "$BT_MARKER"
+          RESULT=success
+          break
+        fi
+        sleep 1
+      done
+      log "wakeRestore $RESULT"
     fi
 
     """ + scriptLogCleanup
+
+    /// Not for sleep or wake, see checkBluetoothAccess().
+    private static let accessScript = scriptPreamble + """
+
+    # What macOS says about the access to Bluetooth. 0: the user hasn't been
+    # asked yet, 1 and 2: no, 3: yes. This by itself doesn't make it ask.
+    look_up() {
+      ACCESS=$(/usr/bin/osascript -l JavaScript -e 'ObjC.import("CoreBluetooth"); $.CBManager.authorization' 2>/dev/null)
+    }
+    report() { echo "$1" > "$DATA_DIR/bluetooth_access"; }
+
+    look_up
+    case "$ACCESS" in
+      1|2|3) ;;
+      *)
+        # This does, and it returns once the user has answered. After a minute
+        # the script gives up waiting, but the question stays on the screen.
+        exec 3< <("$BLUEUTIL" -p 2>/dev/null; echo)
+        if ! read -r -t 1 STATE <&3; then
+          report 0
+          read -r -t 60 STATE <&3
+        fi
+        look_up
+        # macOS 13 lets command line tools use Bluetooth without asking, and
+        # goes on saying 0. If blueutil can tell the state, it has access.
+        [ "${ACCESS:-0}" == "0" ] && [[ "$STATE" == [01] ]] && ACCESS=3
+        ;;
+    esac
+    report "$ACCESS"
+
+    """
 }

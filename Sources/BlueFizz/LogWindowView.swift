@@ -41,6 +41,10 @@ struct LogWindowView: View {
         }
         .padding(16)
         .onAppear { contents = HistoryStore.readRawContents() }
+        // The window may stay open while the Mac sleeps.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            contents = HistoryStore.readRawContents()
+        }
         .confirmationDialog(s.clearLog, isPresented: $showClearConfirm, titleVisibility: .visible) {
             Button(s.clearLog, role: .destructive) {
                 HistoryStore.clear()

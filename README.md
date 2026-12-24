@@ -34,11 +34,14 @@ Click the menu bar icon to get to them. Both start out off, and each works on it
 
 With both on, a sleeping Mac is in airplane mode, something macOS doesn't offer by itself.
 
-The menu bar icon shows both switches: the Bluetooth sign and the Wi-Fi sign are each solid while their switch is on, and gray while it is off. Quitting BlueFizz pauses both until you open it again.
+The menu bar icon shows both switches: the Bluetooth sign and the Wi-Fi sign are each solid while their switch is on, and gray while it is off. Quitting BlueFizz pauses both until you open it again. If you restart the Mac without quitting, they keep working even while the icon isn't there, because a background service does the switching.
+
+If the Mac restarts while it is asleep, for example to install a macOS update, both come back on right after you log in. Until then, a Bluetooth keyboard may not work, so on a Mac without a built-in one, connect it with its cable to log in.
 
 ## Requirements
 
-- macOS 13 (Ventura) or later
+- A Mac with Apple silicon (M1 or later); Intel Macs aren't supported
+- macOS 13 (Ventura) or later. On macOS 13 you also need Xcode, because Homebrew has no ready-made `blueutil` for it and has to build it
 - [Homebrew](https://brew.sh)
 - `blueutil` + `sleepwatcher` (the app installs whichever is missing on first run)
 
@@ -57,17 +60,25 @@ The app is currently ad-hoc signed and not notarized by Apple, so Gatekeeper blo
   xattr -cr /Applications/BlueFizz.app
   ```
 
-On first launch, click **Install** in the popover to add the helper tools, then turn on the switches you want. The first time you turn one on, it tells you what you give up.
+On first launch, click **Install** in the popover to add the helper tools. At the end, macOS asks you about `sleepwatcher`, the tool that notices when your Mac sleeps and wakes:
+
+- **May it use Bluetooth?** Click Allow, or BlueFizz can't turn Bluetooth off.
+- **May it receive keystrokes?** You can deny this. `sleepwatcher` asks because of another feature, one that BlueFizz doesn't use.
+
+macOS also tells you that background items were added. Those are the two services described below, both listed as `sleepwatcher`.
+
+Then turn on the switches you want. The first time you turn one on, it tells you what you give up.
 
 ## What setup adds
 
 Clicking Install in the app adds, for your user account only:
 
 - `blueutil` and `sleepwatcher` from Homebrew, if you don't have them yet
-- two scripts in `~/Library/Application Support/BTSleepGuard`
-- a background service that runs them on sleep and wake: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+- three small scripts in `~/Library/Application Support/BTSleepGuard`: one for sleep, one for wake, and one that checks the Bluetooth permission
+- a background service that runs the first two when your Mac sleeps and wakes: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+- a second one that runs only for a moment when you log in, and turns back on what was off if the Mac restarted while it was asleep: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.login.plist`
 
-The folder and the service still go by the app's former name, so that updating keeps your settings and history.
+The folder and the services still go by the app's former name, so that updating keeps your settings and history.
 
 If you already use sleepwatcher with scripts of your own, both work side by side. The app doesn't touch your `~/.sleep` and `~/.wakeup`, or Homebrew's sleepwatcher service.
 
@@ -98,11 +109,13 @@ cp -R dist/BlueFizz.app /Applications/
 
 ## Uninstalling
 
-In the app, choose More → Uninstall Everything…. If the app won't open, run:
+In the app, choose More → Uninstall Everything…. If the app won't open, download this repository (**Code → Download ZIP**), unpack it, and run this inside the folder:
 
 ```
-./Scripts/uninstall.sh
+bash Scripts/uninstall.sh
 ```
+
+If you have already deleted the app from the Applications folder, nothing gets switched off any more, but the background services are still there. The script removes them, and so does opening BlueFizz again and uninstalling it from there.
 
 Either way, only what the app added is removed. `blueutil` and `sleepwatcher` are uninstalled only if setup had installed them. v0.1.0 didn't keep track of that, so if you started out with it, they stay. If you don't need them:
 

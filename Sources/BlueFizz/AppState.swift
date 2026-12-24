@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Combine
 
 /// Not actor-isolated on purpose (unlike AppState itself) — it's a plain
@@ -10,6 +10,17 @@ import Combine
 /// settings, permissions and the login item are all tied to it.
 enum AppIdentifiers {
     static let bundleID = "com.zhipengtang.btsleepguard"
+}
+
+/// Where the app is, if that's a place for apps to stay. nil if it was opened
+/// from a disk image, the Downloads folder or the like.
+enum InstalledApp {
+    static var url: URL? {
+        let url = Bundle.main.bundleURL
+        let homeFolder = FileManager.default.homeDirectoryForCurrentUser.path
+        let isInstalled = ["/Applications/", "\(homeFolder)/Applications/"].contains { url.path.hasPrefix($0) }
+        return isInstalled ? url : nil
+    }
 }
 
 enum LogRetention: Int, CaseIterable, Identifiable {
@@ -35,7 +46,10 @@ final class AppState: ObservableObject {
     private let defaults = UserDefaults.standard
 
     @Published var autoToggleEnabled: Bool {
-        didSet { defaults.set(autoToggleEnabled, forKey: "bluetoothEnabled") }
+        didSet {
+            defaults.set(autoToggleEnabled, forKey: "bluetoothEnabled")
+            if autoToggleEnabled && bluetoothAccess != .allowed { checkBluetoothAccess() }
+        }
     }
     @Published var findMyTradeoffAcknowledged: Bool {
         didSet { defaults.set(findMyTradeoffAcknowledged, forKey: "findMyAcknowledged") }
@@ -57,21 +71,35 @@ final class AppState: ObservableObject {
     @Published var languagePreference: LanguagePreference {
         didSet { defaults.set(languagePreference.rawValue, forKey: "languagePreference") }
     }
-    @Published var launchAtLoginEnabled: Bool = LaunchAtLogin.isEnabled
+    @Published var launchAtLoginEnabled: Bool = false
 
-    /// Set by DependencyHealth's checks; not a user setting, just observed
-    /// runtime state that drives the warning banner.
+    // Not settings but what refresh() found out. Each drives a note in the
+    // popover.
+
     @Published var dependenciesHealthy: Bool = true
-    /// Likewise, for the note about ~/.sleep and ~/.wakeup.
-    @Published var hasEditedLegacyScript: Bool = LegacySetup.hasEditedScript
-    /// And for the note about BTSleepGuard.app.
+    @Published var isServiceSwitchedOff: Bool = false
+    /// nil means that it isn't known, or not yet.
+    @Published var bluetoothAccess: BluetoothAccess?
+    /// About ~/.sleep and ~/.wakeup.
+    @Published var hasEditedLegacyScript: Bool = false
+    /// About BTSleepGuard.app.
     @Published var isFormerAppPresent: Bool = false
-    @Published var isCheckingDependencies: Bool = false
+
+    /// The app itself is still running then, until the user quits it.
+    @Published var isUninstalled: Bool = false
+
+    private var isCheckingBluetoothAccess = false
 
     var resolvedLanguage: AppLanguage { languagePreference.resolve() }
     var strings: Strings { Loc.strings(for: resolvedLanguage) }
 
     var anyAutoToggleEnabled: Bool { autoToggleEnabled || wifiAutoToggleEnabled }
+
+    /// Something is switched on that isn't going to happen.
+    var needsAttention: Bool {
+        (anyAutoToggleEnabled && !dependenciesHealthy)
+            || (autoToggleEnabled && (bluetoothAccess == .undecided || bluetoothAccess == .refused))
+    }
 
     private init() {
         // v0.1.0 called this setting "enabled". Its scripts still look for
@@ -102,7 +130,6 @@ final class AppState: ObservableObject {
         }
 
         FormerApp.replace()
-        isFormerAppPresent = FormerApp.isPresent
 
         // Every launch (including one right after the user quit, which
         // suspends automation below) means live enforcement should resume.
@@ -117,8 +144,48 @@ final class AppState: ObservableObject {
             if SleepWakeService.writeFiles() == nil { _ = SleepWakeService.start() }
         }
         Task { await LegacySetup.removeLeftovers() }
+        Task { await SleepWakeService.restoreRadios() }
 
-        WiFiBridge.restoreIfPending()
+        refresh()
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in AppState.shared.refresh() }
+        }
+    }
+
+    /// Looks at everything that can change without the app: on launch, after
+    /// waking up, and whenever the popover opens.
+    func refresh() {
+        guard !isUninstalled else { return }
+        let health = DependencyHealth.check()
+        dependenciesHealthy = health.allHealthy
+        isServiceSwitchedOff = !health.serviceRunning && SleepWakeService.isSwitchedOffInSettings
+        launchAtLoginEnabled = LaunchAtLogin.isEnabled
+        hasEditedLegacyScript = LegacySetup.hasEditedScript
+        isFormerAppPresent = FormerApp.isPresent
+        if dependenciesHealthy && (autoToggleEnabled || bluetoothAccess == .undecided) {
+            checkBluetoothAccess()
+        }
+    }
+
+    /// Makes macOS ask the user, if it hasn't yet. Setup does that so that the
+    /// question doesn't come up when the Mac first goes to sleep, with nobody
+    /// there to answer it.
+    func checkBluetoothAccess() {
+        guard !isCheckingBluetoothAccess else { return }
+        isCheckingBluetoothAccess = true
+        SleepWakeService.checkBluetoothAccess()
+        Task {
+            // A little longer than access.sh waits for the answer.
+            for _ in 0..<260 {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let access = SleepWakeService.bluetoothAccess else { continue }
+                if bluetoothAccess != access { bluetoothAccess = access }
+                if access != .undecided { break }
+            }
+            isCheckingBluetoothAccess = false
+        }
     }
 
     /// Not a user-facing setting — purely operational. sleepwatcher runs as
@@ -130,5 +197,17 @@ final class AppState: ObservableObject {
     /// what's remembered (and resumed) next launch.
     func suspendAutomationForQuit() {
         defaults.set(true, forKey: "automationSuspended")
+    }
+
+    /// Only for when the user chooses to quit, not when macOS ends the app, for
+    /// example to restart.
+    func quit() {
+        if isUninstalled {
+            // Not all settings are written by us, macOS adds some as well.
+            defaults.removePersistentDomain(forName: AppIdentifiers.bundleID)
+        } else {
+            suspendAutomationForQuit()
+        }
+        NSApplication.shared.terminate(nil)
     }
 }

@@ -5,12 +5,14 @@ enum HomebrewPackage: String, CaseIterable {
     case blueutil
     case sleepwatcher
 
-    var isInstalled: Bool {
+    private var path: String {
         switch self {
-        case .blueutil: return BlueutilBridge.isInstalled
-        case .sleepwatcher: return FileManager.default.isExecutableFile(atPath: SleepWakeService.sleepwatcherPath)
+        case .blueutil: return SleepWakeService.blueutilPath
+        case .sleepwatcher: return SleepWakeService.sleepwatcherPath
         }
     }
+
+    var isInstalled: Bool { FileManager.default.isExecutableFile(atPath: path) }
 }
 
 /// One-click install and one-click uninstall. Both are just a sequence of
@@ -60,7 +62,7 @@ enum DependencyInstaller {
 
         let missing = HomebrewPackage.allCases.filter { !$0.isInstalled }
         if !missing.isEmpty {
-            progress(strings.stepInstallPackages)
+            progress("\(strings.stepInstallPackages) \(strings.mayTakeMinutes)")
             let error = await runBrew(["install"] + missing.map(\.rawValue))
             // Recorded before looking at the error, because brew may have
             // installed one of them and failed on the other.
@@ -69,7 +71,11 @@ enum DependencyInstaller {
                 before.contains($0) || (missing.contains($0) && $0.isInstalled)
             }
             if let error {
-                return .failure(StepError(stepDescription: strings.stepInstallPackages, detail: error))
+                let command = "brew install " + missing.map(\.rawValue).joined(separator: " ")
+                return .failure(StepError(
+                    stepDescription: strings.stepInstallPackages,
+                    detail: "\(summary(ofBrewError: error))\n\(String(format: strings.brewErrorHint, command))"
+                ))
             }
         }
 
@@ -80,7 +86,10 @@ enum DependencyInstaller {
 
         progress(strings.stepStartService)
         if let error = SleepWakeService.start() {
-            return .failure(StepError(stepDescription: strings.stepStartService, detail: error))
+            return .failure(StepError(
+                stepDescription: strings.stepStartService,
+                detail: SleepWakeService.isSwitchedOffInSettings ? strings.serviceSwitchedOff : error
+            ))
         }
         await LegacySetup.removeLeftovers()
 
@@ -101,7 +110,7 @@ enum DependencyInstaller {
     /// Removes what the app added and nothing else. In particular, ~/.sleep,
     /// ~/.wakeup, Homebrew's sleepwatcher service and any package that setup
     /// didn't install itself all stay.
-    static func uninstall(progress: @escaping (String) -> Void) async -> Result<Void, StepError> {
+    static func uninstall(progress: @escaping (String) -> Void) async {
         let strings = await MainActor.run { AppState.shared.strings }
         let fm = FileManager.default
 
@@ -110,8 +119,7 @@ enum DependencyInstaller {
             AppState.shared.autoToggleEnabled = false
             AppState.shared.wifiAutoToggleEnabled = false
         }
-        WiFiBridge.restoreIfPending()
-        BlueutilBridge.restoreIfPending()
+        await SleepWakeService.restoreRadios()
 
         progress(strings.uninstallStepUnregisterLogin)
         try? await MainActor.run { try LaunchAtLogin.setEnabled(false) }
@@ -143,37 +151,35 @@ enum DependencyInstaller {
         for name in ["BlueFizz", FormerApp.name] {
             try? fm.removeItem(atPath: "/Applications/\(name).app")
         }
+        if let app = InstalledApp.url {
+            try? fm.removeItem(at: app)
+        }
 
-        return .success(())
+        await MainActor.run { AppState.shared.isUninstalled = true }
     }
 
     // MARK: - Shared helpers
 
     /// Returns nil on success, otherwise what brew printed as the error.
+    ///
+    /// Left to itself, brew uses the occasion to remove every package that was
+    /// only installed for another one and isn't needed by any now. The user may
+    /// be using such a package all the same.
     static func runBrew(_ arguments: [String]) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/opt/homebrew/bin/brew")
-                process.arguments = arguments
-                let outPipe = Pipe()
-                let errPipe = Pipe()
-                process.standardOutput = outPipe
-                process.standardError = errPipe
-                do {
-                    try process.run()
-                    process.waitUntilExit()
-                    if process.terminationStatus == 0 {
-                        continuation.resume(returning: nil)
-                    } else {
-                        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                        let errText = String(data: errData, encoding: .utf8) ?? "unknown error"
-                        continuation.resume(returning: errText)
-                    }
-                } catch {
-                    continuation.resume(returning: error.localizedDescription)
-                }
+                continuation.resume(returning: CommandLineTool.run(
+                    "/opt/homebrew/bin/brew", arguments, environment: ["HOMEBREW_NO_AUTOREMOVE": "1"]
+                ))
             }
         }
+    }
+
+    /// The part that says what went wrong, and no more of it than fits into the
+    /// popover: warnings can come first, and a whole build log can follow.
+    private static func summary(ofBrewError text: String) -> String {
+        let start = text.range(of: "Error: ")?.lowerBound ?? text.startIndex
+        let summary = text[start...].trimmingCharacters(in: .whitespacesAndNewlines)
+        return summary.count > 300 ? summary.prefix(300) + "…" : summary
     }
 }

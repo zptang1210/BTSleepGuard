@@ -8,13 +8,11 @@
     <key>CFBundleExecutable</key>            <string>BlueFizz</string>
     <key>CFBundleIconFile</key>              <string>AppIcon</string>
     <key>CFBundlePackageType</key>           <string>APPL</string>
-    <key>CFBundleShortVersionString</key>    <string>1.0</string>
-    <key>CFBundleVersion</key>               <string>1</string>
+    <key>CFBundleShortVersionString</key>    <string>0.2.0</string>
+    <key>CFBundleVersion</key>               <string>2</string>
     <key>LSMinimumSystemVersion</key>        <string>13.0</string>
     <key>LSUIElement</key>                   <true/>
     <key>NSPrincipalClass</key>              <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>       <true/>
-    <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Turns Bluetooth back on before uninstalling, if this app had switched it off. 卸载前，如果蓝牙是被本App关闭的，用来把它重新打开。</string>
 </dict>
 </plist>

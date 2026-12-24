@@ -19,6 +19,14 @@ struct BlueFizzApp: App {
             LogWindowView()
         }
         .defaultSize(width: 480, height: 380)
+        .commands {
+            // ⌘Q in one of the windows. The standard command would only end the
+            // app, and the background service would carry on without it.
+            CommandGroup(replacing: .appTermination) {
+                Button(state.strings.quit) { state.quit() }
+                    .keyboardShortcut("q")
+            }
+        }
 
         Window(state.strings.language, id: "language") {
             LanguageWindowView()

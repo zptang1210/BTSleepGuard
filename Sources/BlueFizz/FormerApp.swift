@@ -27,13 +27,20 @@ enum FormerApp {
         // is gone by now.
         let info = NSDictionary(contentsOf: url.appendingPathComponent("Contents/Info.plist"))
         return info?["CFBundleIdentifier"] as? String == AppIdentifiers.bundleID
+            // Someone may have renamed this app to that. It isn't the old one.
+            && info?["CFBundleExecutable"] as? String == name
     }
 
     /// Quits the old app and moves it to the Trash. If macOS doesn't allow the
     /// latter, `isPresent` stays true and the popover asks the user to do it.
+    ///
+    /// Any other copy that is running is quit as well, for the same reasons. It
+    /// may have been opened from the disk image before the app was installed.
     static func replace() {
+        let current = NSRunningApplication.current
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: AppIdentifiers.bundleID)
-        where app.executableURL?.lastPathComponent == name {
+        where app.processIdentifier != current.processIdentifier
+            && (app.launchDate ?? .distantPast) < (current.launchDate ?? .now) {
             app.terminate()
         }
         if isPresent {

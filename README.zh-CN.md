@@ -34,11 +34,14 @@ Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
 
 两个都打开，睡着的 Mac 就相当于进了飞行模式，macOS 自己没有这个功能。
 
-菜单栏图标会显示这两个开关的状态：开着时，对应的蓝牙或 Wi-Fi 标志是实色；关着时是灰色。退出 BlueFizz 后，两个开关都会暂停，下次打开时恢复。
+菜单栏图标会显示这两个开关的状态：开着时，对应的蓝牙或 Wi-Fi 标志是实色；关着时是灰色。退出 BlueFizz 后，两个开关都会暂停，下次打开时恢复。如果没有退出就重启了电脑，即使菜单栏里还没有图标，它们也照常工作，因为负责开关的是一个后台服务。
+
+如果 Mac 在睡眠时重启了，比如自动安装 macOS 更新，你一登录，两者就会自动恢复。登录之前蓝牙键盘可能用不了，所以没有内置键盘的 Mac 请先用线连上键盘再登录。
 
 ## 依赖
 
-- macOS 13 (Ventura) 或更新版本
+- 使用 Apple 芯片的 Mac（M1 或更新），不支持 Intel Mac
+- macOS 13 (Ventura) 或更新版本。macOS 13 上还需要 Xcode，因为 Homebrew 没有为它准备现成的 `blueutil`，要当场编译
 - [Homebrew](https://brew.sh)
 - `blueutil` + `sleepwatcher`（首次运行时，应用会补装缺少的）
 
@@ -57,15 +60,23 @@ Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
   xattr -cr /Applications/BlueFizz.app
   ```
 
-第一次打开时，在面板里点“一键安装”装好需要的小工具，再打开你想用的开关。每个开关第一次打开时，都会先说明有什么代价。
+第一次打开时，在面板里点“一键安装”，装好需要的小工具。安装结束时，macOS 会就 `sleepwatcher`（负责检测睡眠和唤醒的小工具）问你：
+
+- **能不能使用蓝牙**：请点“允许”，否则 BlueFizz 关不掉蓝牙。
+- **能不能接收按键**：可以拒绝。这是 `sleepwatcher` 的另一项功能要用的，BlueFizz 用不到。
+
+macOS 还会提示添加了后台项目，那就是下面说的两个后台服务，名字都显示为 `sleepwatcher`。
+
+然后打开你想用的开关。每个开关第一次打开时，都会先说明有什么代价。
 
 ## 安装时会添加什么
 
 在应用里点“一键安装”后，会为当前用户添加：
 
 - Homebrew 的 `blueutil` 和 `sleepwatcher`（已经有的不会重复安装）
-- 放在 `~/Library/Application Support/BTSleepGuard` 里的两个脚本
-- 一个在睡眠和唤醒时运行这两个脚本的后台服务：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+- 放在 `~/Library/Application Support/BTSleepGuard` 里的三个小脚本：睡眠时一个，唤醒时一个，还有一个用来检查蓝牙权限
+- 一个在睡眠和唤醒时运行前两个脚本的后台服务：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
+- 另一个只在登录时运行一下的服务：如果 Mac 在睡眠时重启过，它会把当时关掉的重新打开：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.login.plist`
 
 这个文件夹和服务沿用了应用以前的名字，这样升级后你的设置和历史记录都还在。
 
@@ -98,11 +109,13 @@ cp -R dist/BlueFizz.app /Applications/
 
 ## 卸载
 
-在应用里选择“更多 → 完全卸载…”。如果应用打不开，就运行：
+在应用里选择“更多 → 完全卸载…”。如果应用打不开，就下载本仓库（**Code → Download ZIP**），解压后在文件夹里运行：
 
 ```
-./Scripts/uninstall.sh
+bash Scripts/uninstall.sh
 ```
+
+如果你已经直接从“应用程序”文件夹里把应用删了，就不会再自动关闭任何东西，但那两个后台服务还留着。运行上面的脚本可以清理掉，重新打开 BlueFizz 再从里面卸载也可以。
 
 两种方式都只移除应用自己添加的东西。`blueutil` 和 `sleepwatcher` 只有在当初是由应用安装的情况下才会被卸载。v0.1.0 没有记录这一点，所以从 v0.1.0 升级上来的会保留。如果不需要它们，可以运行：
 

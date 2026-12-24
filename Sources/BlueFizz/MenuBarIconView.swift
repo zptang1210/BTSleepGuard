@@ -3,8 +3,8 @@ import AppKit
 
 /// Shows at a glance what the next sleep will turn off: the Bluetooth sign
 /// and the Wi-Fi sign next to it are each solid while their switch is on and
-/// gray while it is off. The whole icon turns red when a dependency is broken,
-/// since that's worth noticing without opening the popover.
+/// gray while it is off. The whole icon turns red when something keeps them from
+/// working, since that's worth noticing without opening the popover.
 struct MenuBarIconView: View {
     @ObservedObject var state: AppState
 
@@ -12,7 +12,7 @@ struct MenuBarIconView: View {
         Image(nsImage: MenuBarIcon.image(
             bluetooth: state.autoToggleEnabled,
             wifi: state.wifiAutoToggleEnabled,
-            broken: !state.dependenciesHealthy
+            broken: state.needsAttention
         ))
     }
 }
