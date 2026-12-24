@@ -34,6 +34,8 @@ Click the menu bar icon to get to them. Both start out off, and each works on it
 
 With both on, a sleeping Mac is in airplane mode, something macOS doesn't offer by itself.
 
+BlueFizz goes by whether the Mac is really asleep, not by the lid. A MacBook that is plugged in and connected to an external display stays awake when you close the lid, so Bluetooth and Wi-Fi stay on and you can keep working. They go off once the Mac does go to sleep, for example when you disconnect the display or choose Sleep from the Apple menu.
+
 The menu bar icon shows both switches: the Bluetooth sign and the Wi-Fi sign are each solid while their switch is on, and gray while it is off. Quitting BlueFizz pauses both until you open it again. If you restart the Mac without quitting, they keep working even while the icon isn't there, because a background service does the switching.
 
 If the Mac restarts while it is asleep, for example to install a macOS update, both come back on right after you log in. Until then, a Bluetooth keyboard may not work, so on a Mac without a built-in one, connect it with its cable to log in.

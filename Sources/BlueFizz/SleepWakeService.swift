@@ -339,6 +339,12 @@ enum SleepWakeService {
     if [ "$BT_ENABLED" == "1" ]; then
       case "$(bluetooth)" in
         1)
+          # On the way to sleep macOS itself still has something to tell a
+          # Bluetooth mouse or keyboard, which takes it about a second. If
+          # Bluetooth goes off before that is done, macOS keeps waiting and only
+          # sleeps after 30 seconds. The wait here costs nothing: once the lid is
+          # closed, falling asleep takes about 5 seconds anyway.
+          sleep 2
           touch "$BT_MARKER" && bluetooth 0 >/dev/null
           if [ "$(bluetooth)" == "0" ]; then
             log "sleepOff success"
