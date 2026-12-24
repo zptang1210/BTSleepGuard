@@ -11,45 +11,24 @@ enum DependencyHealth {
         var homebrewPresent: Bool
         var blueutilPresent: Bool
         var sleepwatcherPresent: Bool
-        var sleepwatcherRunning: Bool
-        var sleepScriptInstalled: Bool
-        var wakeScriptInstalled: Bool
+        /// The app's own service with the app's own scripts. A sleepwatcher
+        /// setup of the user's doesn't count, it knows nothing about our settings.
+        var serviceRunning: Bool
+        var scriptsInstalled: Bool
 
         var allHealthy: Bool {
             homebrewPresent && blueutilPresent && sleepwatcherPresent
-                && sleepwatcherRunning && sleepScriptInstalled && wakeScriptInstalled
+                && serviceRunning && scriptsInstalled
         }
     }
 
     static func check() -> Result {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let sleepScript = home.appendingPathComponent(".sleep")
-        let wakeScript = home.appendingPathComponent(".wakeup")
-
-        return Result(
+        Result(
             homebrewPresent: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/brew"),
-            blueutilPresent: BlueutilBridge.isInstalled,
-            // Homebrew symlinks sleepwatcher's binary into sbin/, not bin/
-            // (verified directly on this machine after `brew install`).
-            sleepwatcherPresent: FileManager.default.isExecutableFile(atPath: "/opt/homebrew/sbin/sleepwatcher"),
-            sleepwatcherRunning: isSleepwatcherLoaded(),
-            sleepScriptInstalled: FileManager.default.isExecutableFile(atPath: sleepScript.path),
-            wakeScriptInstalled: FileManager.default.isExecutableFile(atPath: wakeScript.path)
+            blueutilPresent: HomebrewPackage.blueutil.isInstalled,
+            sleepwatcherPresent: HomebrewPackage.sleepwatcher.isInstalled,
+            serviceRunning: SleepWakeService.isRunning,
+            scriptsInstalled: SleepWakeService.scriptsInstalled
         )
-    }
-
-    private static func isSleepwatcherLoaded() -> Bool {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
-        process.arguments = ["list", "homebrew.mxcl.sleepwatcher"]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        do {
-            try process.run()
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        } catch {
-            return false
-        }
     }
 }

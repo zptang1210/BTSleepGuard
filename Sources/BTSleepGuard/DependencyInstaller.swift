@@ -1,9 +1,21 @@
 import Foundation
 
+/// The two Homebrew packages the sleep/wake scripts need.
+enum HomebrewPackage: String, CaseIterable {
+    case blueutil
+    case sleepwatcher
+
+    var isInstalled: Bool {
+        switch self {
+        case .blueutil: return BlueutilBridge.isInstalled
+        case .sleepwatcher: return FileManager.default.isExecutableFile(atPath: SleepWakeService.sleepwatcherPath)
+        }
+    }
+}
+
 /// One-click install and one-click uninstall. Both are just a sequence of
-/// shell-outs with progress callbacks; the actual sleep/wake automation
-/// scripts are embedded here as string constants so the app never depends
-/// on its own source/build directory still existing on disk.
+/// steps with progress callbacks; the scripts and the background service
+/// they set up are SleepWakeService's.
 ///
 /// Deliberately NOT @MainActor: the brew install/uninstall calls can take
 /// several seconds, and running them here (off the main actor, with the
@@ -16,65 +28,25 @@ enum DependencyInstaller {
         let detail: String
     }
 
-    // MARK: - Embedded scripts
+    // MARK: - Which Homebrew packages are ours to remove
 
-    static let sleepScriptContent = """
-    #!/bin/bash
-    BLUEUTIL=/opt/homebrew/bin/blueutil
-    BUNDLE_ID=\(AppIdentifiers.bundleID)
-    STATE_FILE="$HOME/.bluetooth_prev_state"
-    HISTORY_LOG="$HOME/Library/Application Support/BTSleepGuard/history.log"
+    private static let installedBySetupKey = "packagesInstalledByApp"
 
-    ENABLED=$(defaults read "$BUNDLE_ID" enabled 2>/dev/null || echo 0)
-    SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
-    [ "$ENABLED" != "1" ] && exit 0
-    [ "$SUSPENDED" == "1" ] && exit 0
+    /// The packages setup had to install, as opposed to the ones it found
+    /// already there. v0.1.0 didn't record this, so where it did the setup
+    /// this is empty and both packages count as the user's.
+    private static var installedBySetup: [HomebrewPackage] {
+        get { (UserDefaults.standard.stringArray(forKey: installedBySetupKey) ?? []).compactMap(HomebrewPackage.init) }
+        set { UserDefaults.standard.set(newValue.map(\.rawValue), forKey: installedBySetupKey) }
+    }
 
-    mkdir -p "$(dirname "$HISTORY_LOG")"
-    "$BLUEUTIL" -p > "$STATE_FILE"
-    "$BLUEUTIL" -p 0
-    echo "$(date -u +%FT%TZ) sleepOff success prev=$(cat "$STATE_FILE")" >> "$HISTORY_LOG"
-
-    RETENTION_DAYS=$(defaults read "$BUNDLE_ID" logRetentionDays 2>/dev/null || echo 30)
-    if [ "$RETENTION_DAYS" != "0" ]; then
-      CUTOFF=$(date -u -v-"${RETENTION_DAYS}"d +%FT%TZ 2>/dev/null)
-      if [ -n "$CUTOFF" ]; then
-        awk -v c="$CUTOFF" '$1 >= c' "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
-      fi
-    fi
-    tail -n 2000 "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
-    """
-
-    static let wakeScriptContent = """
-    #!/bin/bash
-    BLUEUTIL=/opt/homebrew/bin/blueutil
-    BUNDLE_ID=\(AppIdentifiers.bundleID)
-    STATE_FILE="$HOME/.bluetooth_prev_state"
-    HISTORY_LOG="$HOME/Library/Application Support/BTSleepGuard/history.log"
-
-    ENABLED=$(defaults read "$BUNDLE_ID" enabled 2>/dev/null || echo 0)
-    SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
-    [ "$ENABLED" != "1" ] && exit 0
-    [ "$SUSPENDED" == "1" ] && exit 0
-
-    mkdir -p "$(dirname "$HISTORY_LOG")"
-    if [ -f "$STATE_FILE" ]; then
-      PREV=$(cat "$STATE_FILE")
-      "$BLUEUTIL" -p "$PREV"
-      echo "$(date -u +%FT%TZ) wakeRestore success prev=$PREV" >> "$HISTORY_LOG"
-    else
-      echo "$(date -u +%FT%TZ) wakeRestore skipped noPrevState" >> "$HISTORY_LOG"
-    fi
-
-    RETENTION_DAYS=$(defaults read "$BUNDLE_ID" logRetentionDays 2>/dev/null || echo 30)
-    if [ "$RETENTION_DAYS" != "0" ]; then
-      CUTOFF=$(date -u -v-"${RETENTION_DAYS}"d +%FT%TZ 2>/dev/null)
-      if [ -n "$CUTOFF" ]; then
-        awk -v c="$CUTOFF" '$1 >= c' "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
-      fi
-    fi
-    tail -n 2000 "$HISTORY_LOG" > "$HISTORY_LOG.tmp" && mv "$HISTORY_LOG.tmp" "$HISTORY_LOG"
-    """
+    /// What uninstall() would remove from Homebrew right now.
+    static var packagesToUninstall: [HomebrewPackage] {
+        installedBySetup.filter { package in
+            package.isInstalled
+                && !(package == .sleepwatcher && SleepWakeService.isHomebrewServiceRunning)
+        }
+    }
 
     // MARK: - Install
 
@@ -86,88 +58,84 @@ enum DependencyInstaller {
             return .failure(StepError(stepDescription: strings.stepCheckHomebrew, detail: strings.homebrewMissing))
         }
 
-        progress(strings.stepInstallPackages)
-        if let error = await runBrew(["install", "blueutil", "sleepwatcher"]) {
-            return .failure(StepError(stepDescription: strings.stepInstallPackages, detail: error))
+        let missing = HomebrewPackage.allCases.filter { !$0.isInstalled }
+        if !missing.isEmpty {
+            progress(strings.stepInstallPackages)
+            let error = await runBrew(["install"] + missing.map(\.rawValue))
+            // Recorded before looking at the error, because brew may have
+            // installed one of them and failed on the other.
+            let before = installedBySetup
+            installedBySetup = HomebrewPackage.allCases.filter {
+                before.contains($0) || (missing.contains($0) && $0.isInstalled)
+            }
+            if let error {
+                return .failure(StepError(stepDescription: strings.stepInstallPackages, detail: error))
+            }
         }
 
         progress(strings.stepWriteScripts)
-        if let error = writeScripts() {
+        if let error = SleepWakeService.writeFiles() {
             return .failure(StepError(stepDescription: strings.stepWriteScripts, detail: error))
         }
 
         progress(strings.stepStartService)
-        if let error = await runBrew(["services", "start", "sleepwatcher"]) {
+        if let error = SleepWakeService.start() {
             return .failure(StepError(stepDescription: strings.stepStartService, detail: error))
         }
+        await LegacySetup.removeLeftovers()
 
         progress(strings.stepVerify)
-        // brew services can take a moment to actually register the launchd job.
-        try? await Task.sleep(nanoseconds: 1_500_000_000)
         let health = DependencyHealth.check()
         guard health.allHealthy else {
             return .failure(StepError(
                 stepDescription: strings.stepVerify,
-                detail: "blueutil=\(health.blueutilPresent) sleepwatcher=\(health.sleepwatcherPresent) running=\(health.sleepwatcherRunning) scripts=\(health.sleepScriptInstalled && health.wakeScriptInstalled)"
+                detail: "blueutil=\(health.blueutilPresent) sleepwatcher=\(health.sleepwatcherPresent) running=\(health.serviceRunning) scripts=\(health.scriptsInstalled)"
             ))
         }
 
         return .success(())
     }
 
-    private static func writeScripts() -> String? {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let sleepURL = home.appendingPathComponent(".sleep")
-        let wakeURL = home.appendingPathComponent(".wakeup")
-        do {
-            try sleepScriptContent.write(to: sleepURL, atomically: true, encoding: .utf8)
-            try wakeScriptContent.write(to: wakeURL, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: sleepURL.path)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wakeURL.path)
-            return nil
-        } catch {
-            return error.localizedDescription
-        }
-    }
-
     // MARK: - Uninstall
 
+    /// Removes what the app added and nothing else. In particular, ~/.sleep,
+    /// ~/.wakeup, Homebrew's sleepwatcher service and any package that setup
+    /// didn't install itself all stay.
     static func uninstall(progress: @escaping (String) -> Void) async -> Result<Void, StepError> {
         let strings = await MainActor.run { AppState.shared.strings }
-        let home = FileManager.default.homeDirectoryForCurrentUser
         let fm = FileManager.default
 
         progress(strings.uninstallStepDisableToggle)
-        await MainActor.run { AppState.shared.autoToggleEnabled = false }
-        let stateFile = home.appendingPathComponent(".bluetooth_prev_state")
-        if fm.fileExists(atPath: stateFile.path),
-           let prevString = try? String(contentsOf: stateFile, encoding: .utf8) {
-            let trimmed = prevString.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed == "0" || trimmed == "1" {
-                BlueutilBridge.setPowered(trimmed == "1")
-            }
+        await MainActor.run {
+            AppState.shared.autoToggleEnabled = false
+            AppState.shared.wifiAutoToggleEnabled = false
         }
+        WiFiBridge.restoreIfPending()
+        BlueutilBridge.restoreIfPending()
 
         progress(strings.uninstallStepUnregisterLogin)
         try? await MainActor.run { try LaunchAtLogin.setEnabled(false) }
 
         progress(strings.uninstallStepStopService)
-        _ = await runBrew(["services", "stop", "sleepwatcher"])
+        SleepWakeService.remove()
+        await LegacySetup.removeLeftovers()
 
-        progress(strings.uninstallStepBrewUninstall)
-        _ = await runBrew(["uninstall", "sleepwatcher", "blueutil"])
+        let packages = packagesToUninstall.map(\.rawValue)
+        if !packages.isEmpty {
+            progress(strings.uninstallStepBrewUninstall)
+            _ = await runBrew(["uninstall"] + packages)
+        }
 
         progress(strings.uninstallStepRemoveFiles)
-        for path in [".sleep", ".wakeup", ".bluetooth_prev_state"] {
-            try? fm.removeItem(at: home.appendingPathComponent(path))
-        }
+        try? fm.removeItem(at: AppFiles.folder)
 
         progress(strings.uninstallStepClearDefaults)
         UserDefaults.standard.removePersistentDomain(forName: AppIdentifiers.bundleID)
-        try? fm.removeItem(at: home.appendingPathComponent("Library/Application Support/BTSleepGuard"))
 
-        progress(strings.uninstallStepCleanupCache)
-        _ = await runBrew(["cleanup", "-s", "blueutil", "sleepwatcher"])
+        if !packages.isEmpty {
+            progress(strings.uninstallStepCleanupCache)
+            _ = await runBrew(["cleanup", "-s"] + packages)
+        }
 
         progress(strings.uninstallStepRemoveApp)
         // Deleting our own running bundle is safe on macOS — the process
@@ -179,7 +147,8 @@ enum DependencyInstaller {
 
     // MARK: - Shared helpers
 
-    private static func runBrew(_ arguments: [String]) async -> String? {
+    /// Returns nil on success, otherwise what brew printed as the error.
+    static func runBrew(_ arguments: [String]) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 let process = Process()
