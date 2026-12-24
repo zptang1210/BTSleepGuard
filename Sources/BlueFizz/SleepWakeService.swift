@@ -333,6 +333,9 @@ enum SleepWakeService {
     # existing one (a previous sleep whose wake never ran) is left in place
     # rather than lost. A marker also stays if switching off seems to have
     # failed: switching on a radio that is on does no harm.
+    # They are created again at the end in case the Mac goes back to sleep right
+    # after logging in. A wakeup.sh that was started by the login may still be
+    # running then, and it may just have removed them.
     if [ "$BT_ENABLED" == "1" ]; then
       case "$(bluetooth)" in
         1)
@@ -342,6 +345,7 @@ enum SleepWakeService {
           else
             log "sleepOff failed"
           fi
+          touch "$BT_MARKER"
           ;;
         0) log "sleepOff skipped alreadyOff" ;;
         *) log "sleepOff failed noState" ;;
@@ -361,6 +365,7 @@ enum SleepWakeService {
         else
           log "wifiSleepOff failed"
         fi
+        touch "$WIFI_MARKER"
       fi
     fi
 
