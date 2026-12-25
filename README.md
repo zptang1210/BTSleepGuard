@@ -1,126 +1,199 @@
-**English** | [简体中文](README.zh-CN.md)
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="BlueFizz">
+</p>
 
-# BlueFizz
+<h1 align="center">BlueFizz</h1>
 
-**Airplane mode for a sleeping Mac.**
+<p align="center"><b>Airplane mode for a sleeping Mac</b></p>
 
-BlueFizz is a macOS menu bar app that turns Bluetooth off when your Mac goes to sleep and back on when it wakes up. It can do the same for Wi-Fi.
+<p align="center">
+  BlueFizz is a macOS menu bar app that turns off Bluetooth and Wi-Fi when your Mac goes to sleep, and turns them back on when it wakes up.
+</p>
 
-The name is **Blue**tooth, Wi-**Fi** and **zz**. Up to v0.1.0 the app was called BTSleepGuard.
+<p align="center">
+  <a href="https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg"><img src="docs/images/download-en.png" width="212" height="46" alt="Download for macOS"></a>
+</p>
+
+<p align="center">
+  macOS 13 or later, Apple silicon<br>
+  <b>English</b> | <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo-en.gif" width="640" alt="Animation: click the menu bar icon to open BlueFizz, then turn on Auto-disable Bluetooth and Auto-disable Wi-Fi. Close the lid and both go off, open it and both come back on.">
+</p>
+
+The name is **Blue**tooth, Wi-**Fi** and **zz**.
 
 ## Does this happen to you?
 
 A sleeping Mac keeps using Bluetooth and Wi-Fi, and that can get in the way:
 
-- **Your Mac grabs your headphones.** You close the lid and carry on listening on your phone, and the sleeping Mac connects to your headphones or speaker and interrupts the sound.
-- **Your mouse or keyboard wakes the Mac.** A Bluetooth mouse gets jostled in your bag, or someone bumps the desk, and the Mac is awake again. (A mouse or keyboard with a USB receiver doesn't use Bluetooth, so it can still wake the Mac.)
-- **The battery drains with the lid closed.** The Mac is warm when you take it out of your bag, or has lost a lot of charge overnight. Often it's Bluetooth or Wi-Fi that keeps waking it.
-- **The Mac stays on your phone's hotspot.** The lid is closed, but the Mac is still connected and uses up the phone's battery. This one needs the Wi-Fi switch.
+- **Your Mac grabs your headphones.** You close the lid and carry on listening on your phone, and the sleeping Mac connects to your headphones and interrupts the sound.
+- **Your mouse wakes the Mac.** A Bluetooth mouse gets jostled in your bag, or someone bumps the desk, and the Mac is awake again.
+- **The battery drains with the lid closed.** The Mac is warm when you take it out of your bag, or has lost a lot of charge overnight.
+- **The Mac stays on your phone's hotspot.** The lid is closed, but it's still connected and uses up the phone's battery.
+- **You leave your laptop in the car.** Even asleep, it keeps sending out a Bluetooth signal, and [thieves have used such signals](https://www.cbsnews.com/sanfrancisco/news/thieves-using-bluetooth-locator-apps-to-find-peoples-belongings-in-cars) to find laptops in parked cars.
 
-A sleeping laptop also keeps sending out a Bluetooth signal, and [thieves have used such signals](https://www.cbsnews.com/sanfrancisco/news/thieves-using-bluetooth-locator-apps-to-find-peoples-belongings-in-cars) to find laptops in parked cars. With Bluetooth off there is nothing to pick up, but that affects Find My too, as described below.
+## Two switches
 
-## When it's not a good fit
+Click the menu bar icon to see them. Turn on one, or both:
 
-- **You wake your Mac with a Bluetooth keyboard or mouse**, for example a Mac mini, an iMac, or a closed MacBook connected to a display. They can't wake it while Bluetooth is off. You'd have to press the power button, open the lid, or use a wired keyboard or mouse.
-- **You unlock your Mac with an Apple Watch.** That needs Bluetooth and Wi-Fi at the very moment the Mac wakes up, and BlueFizz only starts turning them back on then. It will probably fail, but this hasn't been tested yet.
-- **You want Find My to locate the Mac while it sleeps.** With Bluetooth off, an offline Mac can't send the signal that lets nearby Apple devices find it. With Wi-Fi off as well, a sleeping Mac can't be located at all.
+- **Auto-disable Bluetooth** turns Bluetooth off when your Mac sleeps and back on when it wakes. Your Mac won't grab your headphones, and a bumped mouse won't wake it.
+- **Auto-disable Wi-Fi** turns Wi-Fi off when your Mac sleeps and back on when it wakes. The network won't wake your Mac, and your phone's hotspot is free. After waking, it may take a few seconds to reconnect.
 
-## The two switches
+With both on, your Mac sleeps in airplane mode. The menu bar icon shows which ones are on:
 
-Click the menu bar icon to get to them. Both start out off, and each works on its own:
-
-- **Auto-disable Bluetooth** is the main one, and enough for most of the situations above.
-- **Auto-disable Wi-Fi** costs more: the Mac is offline while it sleeps, so nothing syncs in the background and Find My can't reach it over the network. It also takes a few seconds to reconnect after wake. A Wi-Fi that was already off before sleep is left off on wake.
-
-With both on, a sleeping Mac is in airplane mode, something macOS doesn't offer by itself.
-
-BlueFizz goes by whether the Mac is really asleep, not by the lid. A MacBook that is plugged in and connected to an external display stays awake when you close the lid, so Bluetooth and Wi-Fi stay on and you can keep working. They go off once the Mac does go to sleep, for example when you disconnect the display or choose Sleep from the Apple menu.
-
-The menu bar icon shows both switches: the Bluetooth sign and the Wi-Fi sign are each solid while their switch is on, and gray while it is off. Quitting BlueFizz pauses both until you open it again. If you restart the Mac without quitting, they keep working even while the icon isn't there, because a background service does the switching.
-
-If the Mac restarts while it is asleep, for example to install a macOS update, both come back on right after you log in. Until then, a Bluetooth keyboard may not work, so on a Mac without a built-in one, connect it with its cable to log in.
-
-## Requirements
-
-- A Mac with Apple silicon (M1 or later); Intel Macs aren't supported
-- macOS 13 (Ventura) or later. On macOS 13 you also need Xcode, because Homebrew has no ready-made `blueutil` for it and has to build it
-- [Homebrew](https://brew.sh)
-- `blueutil` + `sleepwatcher` (the app installs whichever is missing on first run)
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-both-dark.png"><img src="docs/images/menubar-both.png" width="60" height="60" alt="Laptop with a solid Bluetooth sign and a solid Wi-Fi sign"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-bluetooth-dark.png"><img src="docs/images/menubar-bluetooth.png" width="60" height="60" alt="The Wi-Fi sign is gray"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-wifi-dark.png"><img src="docs/images/menubar-wifi.png" width="60" height="60" alt="The Bluetooth sign is gray"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="60" height="60" alt="Both signs are gray"></picture></td>
+  </tr>
+  <tr>
+    <td align="center"><small>Both on</small></td>
+    <td align="center"><small>Only Bluetooth</small></td>
+    <td align="center"><small>Only Wi-Fi</small></td>
+    <td align="center"><small>Both off</small></td>
+  </tr>
+</table>
+</div>
 
 ## Installation
 
-Download the latest `.dmg` from this repo's [Releases](../../releases) page, mount it, and drag `BlueFizz.app` into `Applications`.
+1. [Download BlueFizz](https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg), open the file, and drag BlueFizz onto the Applications folder next to it.
+2. Open BlueFizz. The first time, macOS blocks it: click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway** further down.
+3. Click the <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> icon in the menu bar, then click **Install**. When macOS asks about Bluetooth, click **Allow**. When it asks about keystrokes, you can deny it.
+4. Turn on the switches you want. That's it.
 
-If you have BTSleepGuard installed, do the same and open BlueFizz once. It takes over your settings, quits the old app and moves it to the Trash.
+**Install** needs [Homebrew](https://brew.sh), a free tool for installing software. If you don't have it yet, get it first: [download its installer](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg), double-click it, and click Continue until it's done.
 
-The app is currently ad-hoc signed and not notarized by Apple, so Gatekeeper blocks the first launch with a warning that Apple cannot check it for malicious software. To allow it (only needed once):
+## FAQ
 
-- **macOS 15 or later:** after the warning, go to System Settings → Privacy & Security, scroll down and click "Open Anyway"
-- **macOS 13 and 14:** right-click the app → "Open" → choose "Open" again in the dialog
-- Or, on any version, run in Terminal:
-  ```
-  xattr -cr /Applications/BlueFizz.app
-  ```
+<details>
+<summary><b>Why does my Mac keep connecting to my headphones while it's asleep?</b></summary>
 
-On first launch, click **Install** in the popover to add the helper tools. At the end, macOS asks you about `sleepwatcher`, the tool that notices when your Mac sleeps and wakes:
+Because Bluetooth stays on while the Mac sleeps, so it can connect to your headphones again at any time. macOS has no setting that turns Bluetooth off during sleep. Turn on Auto-disable Bluetooth in BlueFizz, and it won't happen again.
 
-- **May it use Bluetooth?** Click Allow, or BlueFizz can't turn Bluetooth off.
-- **May it receive keystrokes?** You can deny this. `sleepwatcher` asks because of another feature, one that BlueFizz doesn't use.
+</details>
 
-macOS also tells you that background items were added. Those are the two services described below, both listed as `sleepwatcher`.
+<details>
+<summary><b>My MacBook loses a lot of battery overnight with the lid closed. What can I do?</b></summary>
 
-Then turn on the switches you want. The first time you turn one on, it tells you what you give up.
+Often it's Bluetooth or Wi-Fi that keeps waking the Mac. Turn on both switches, and they can't.
 
-## What setup adds
-
-Clicking Install in the app adds, for your user account only:
-
-- `blueutil` and `sleepwatcher` from Homebrew, if you don't have them yet
-- three small scripts in `~/Library/Application Support/BTSleepGuard`: one for sleep, one for wake, and one that checks the Bluetooth permission
-- a background service that runs the first two when your Mac sleeps and wakes: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
-- a second one that runs only for a moment when you log in, and turns back on what was off if the Mac restarted while it was asleep: `~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.login.plist`
-
-The folder and the services still go by the app's former name, so that updating keeps your settings and history.
-
-If you already use sleepwatcher with scripts of your own, both work side by side. The app doesn't touch your `~/.sleep` and `~/.wakeup`, or Homebrew's sleepwatcher service.
-
-v0.1.0 did keep its scripts in those two files. When you open a newer version, it moves that setup over and deletes the files if they are exactly what v0.1.0 wrote. If you had changed them, it leaves them alone and asks you to take the old script out yourself.
-
-## If the battery still drains
-
-On current Macs, Wi-Fi and Bluetooth share a single combo chip, and macOS reports a wake caused by either one as `wifibt`. So if the Mac keeps waking with Bluetooth already off, the Wi-Fi half is the likely source. To check, look at what woke the Mac while it was asleep:
+To see whether that's the reason, run this in Terminal:
 
 ```
 pmset -g log | grep wifibt
 ```
 
-Entries that end in `ARPT/` (the Wi-Fi device) — for example `E_RX_IP_PACKET` or `E_TKO_TCP_DATA` — are Wi-Fi wakes. If you still see those with Bluetooth auto-disable on, turn on the Wi-Fi switch too.
+`wifibt` is the chip that handles both Wi-Fi and Bluetooth. If you see many lines, that's probably it. If there are hardly any, it's something else, and BlueFizz won't help.
 
-## Building from source
+</details>
+
+<details>
+<summary><b>Does Bluetooth go off when I use my MacBook closed with an external display?</b></summary>
+
+No. The Mac isn't asleep then, so Bluetooth and Wi-Fi stay on. They go off only when it really goes to sleep.
+
+</details>
+
+<details>
+<summary><b>When is BlueFizz not a good fit?</b></summary>
+
+- **You wake your Mac with a Bluetooth keyboard or mouse**, as on a Mac mini or an iMac. They can't wake it while Bluetooth is off. You'd have to press the power button, and it's good to have a wired keyboard at hand.
+- **You want Find My to locate the Mac while it sleeps.** With Bluetooth or Wi-Fi off, it may not find it.
+- **You want mail and iCloud to sync while the Mac sleeps.** With Wi-Fi off, that waits until it wakes up.
+- **Your mouse or keyboard uses a USB receiver.** That isn't Bluetooth, so it can still wake the Mac.
+
+</details>
+
+<details>
+<summary><b>What do I need?</b></summary>
+
+- A Mac with Apple silicon (M1 or later); Intel Macs aren't supported
+- macOS 13 or later
+- [Homebrew](https://brew.sh)
+
+Homebrew's installer doesn't work on macOS 13 and 14. Use the command on its home page there instead. On macOS 13, you also need to install Xcode first.
+
+</details>
+
+<details>
+<summary><b>Why does macOS block it the first time?</b></summary>
+
+Because BlueFizz hasn't been notarized by Apple yet. macOS blocks apps like that until you allow them. You only need to do this once for each version.
+
+On macOS 13 and 14, you can right-click BlueFizz, choose **Open**, and click **Open** again.
+
+If you prefer Terminal, this line does the same:
 
 ```
-swift build -c release
+xattr -cr /Applications/BlueFizz.app
 ```
 
-Or use the script to produce a signed `.app` bundle:
+</details>
+
+<details>
+<summary><b>What are the two permissions macOS asks about?</b></summary>
+
+- **Bluetooth:** please allow it, or BlueFizz can't turn Bluetooth off. If you clicked Don't Allow by mistake, turn on `sleepwatcher` in System Settings → Privacy & Security → Bluetooth.
+- **Keystrokes:** BlueFizz doesn't need this, so you can deny it.
+
+`sleepwatcher`, the one that is asking, is the small tool that notices when your Mac sleeps and wakes.
+
+</details>
+
+<details>
+<summary><b>What does the installation add to my Mac?</b></summary>
+
+- two small tools: `blueutil` (turns Bluetooth on and off) and `sleepwatcher` (notices sleep and wake)
+- a few small scripts and two background services; when macOS says that background items called `sleepwatcher` were added, that's them
+
+Uninstalling removes all of it, except for tools you already had. If you use sleepwatcher for scripts of your own, they aren't affected.
+
+</details>
+
+<details>
+<summary><b>Does it still work after I quit BlueFizz or restart my Mac?</b></summary>
+
+Not after quitting: both switches pause until you open BlueFizz again.
+
+After a restart, yes. The switches you turned on keep working even before you open BlueFizz: Bluetooth and Wi-Fi go off when your Mac sleeps and come back on when it wakes. Only the menu bar icon is missing. If you want it to appear by itself, turn on Launch at Login under More.
+
+</details>
+
+<details>
+<summary><b>How do I update it?</b></summary>
+
+Quit BlueFizz (More → Quit), then do steps 1 and 2 above with the new version, and click **Replace** when asked. Your settings stay as they are.
+
+</details>
+
+<details>
+<summary><b>How do I uninstall it?</b></summary>
+
+Click the menu bar icon and choose More → Uninstall Everything….
+
+Don't just drag the app to the Trash, because the background services would stay behind. If you already did, download and open BlueFizz again, then choose Uninstall Everything….
+
+If the app won't open, download this repository and run `bash Scripts/uninstall.sh` inside the folder.
+
+</details>
+
+<details>
+<summary><b>How do I build it from source?</b></summary>
 
 ```
 ./Scripts/build_app.sh
 cp -R dist/BlueFizz.app /Applications/
 ```
 
-## Uninstalling
+</details>
 
-In the app, choose More → Uninstall Everything…. If the app won't open, download this repository (**Code → Download ZIP**), unpack it, and run this inside the folder:
+## License
 
-```
-bash Scripts/uninstall.sh
-```
-
-If you have already deleted the app from the Applications folder, nothing gets switched off any more, but the background services are still there. The script removes them, and so does opening BlueFizz again and uninstalling it from there.
-
-Either way, only what the app added is removed. `blueutil` and `sleepwatcher` are uninstalled only if setup had installed them. v0.1.0 didn't keep track of that, so if you started out with it, they stay. If you don't need them:
-
-```
-brew uninstall blueutil sleepwatcher
-```
+[MIT](LICENSE)

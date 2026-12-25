@@ -1,126 +1,200 @@
-[English](README.md) | **简体中文**
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="BlueFizz">
+</p>
 
-# BlueFizz
+<h1 align="center">BlueFizz</h1>
 
-**合上盖子，就是飞行模式。**
+<p align="center"><b>合上盖子，就是飞行模式</b></p>
 
-BlueFizz 是一个 macOS 菜单栏工具：Mac 睡眠时自动关闭蓝牙，唤醒后自动恢复。Wi-Fi 也可以一起关。
+<p align="center">
+  BlueFizz 是一个 macOS 菜单栏工具：<br>
+  Mac 睡眠时自动关闭蓝牙和 Wi-Fi，唤醒后自动恢复。
+</p>
 
-名字由 **Blue**（Bluetooth）、**Fi**（Wi-Fi）和 **zz**（睡觉）拼成。v0.1.0 及更早的版本叫 BTSleepGuard。
+<p align="center">
+  <a href="https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg"><img src="docs/images/download-zh.png" width="212" height="46" alt="下载 macOS 版"></a>
+</p>
+
+<p align="center">
+  需要 macOS 13 或更新版本，Apple 芯片<br>
+  <a href="README.md">English</a> | <b>简体中文</b>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo-zh.gif" width="640" alt="动图：点菜单栏图标打开 BlueFizz，依次打开“自动关闭蓝牙”和“自动关闭 Wi-Fi”。合上盖子，两个都自动关闭；打开盖子，自动恢复。">
+</p>
+
+名字由 **Blue**（Bluetooth）、**Fi**（Wi-Fi）和 **zz**（睡觉）拼成。
 
 ## 你遇到过这些情况吗？
 
 Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
 
-- **耳机被 Mac 抢走**：合上电脑，用手机接着听歌，睡着的 Mac 却自己连上耳机或音箱，把声音打断。
-- **鼠标、键盘把 Mac 弄醒**：蓝牙鼠标在包里被挤到，或者桌子被碰了一下，Mac 就醒了。（用 USB 接收器的鼠标和键盘不走蓝牙，还是能唤醒 Mac。）
-- **合着盖子也掉电**：从包里拿出来是热的，或者过了一晚电量少了一大截。常见的原因是蓝牙或 Wi-Fi 不断唤醒它。
-- **Mac 一直占着手机热点**：盖子合上了，热点还连着，费手机的电。这一条要打开 Wi-Fi 的开关。
-
-另外，睡着的笔记本还会往外发蓝牙信号，[有小偷靠这种信号](https://www.cbsnews.com/sanfrancisco/news/thieves-using-bluetooth-locator-apps-to-find-peoples-belongings-in-cars)找停着的车里有没有电脑。关掉蓝牙就没有信号可找了，但「查找」也会受影响，见下面的说明。
-
-## 哪些情况不适合用
-
-- **靠蓝牙键盘或鼠标唤醒 Mac**：比如 Mac mini、iMac，或者合着盖子外接显示器的 MacBook。蓝牙关着时它们叫不醒 Mac，要按电源键、打开盖子，或者用有线的键盘鼠标。
-- **用 Apple Watch 解锁 Mac**：Mac 唤醒的那一刻就要用到蓝牙和 Wi-Fi，而 BlueFizz 这时才开始恢复它们，所以很可能解锁不了。这一点还没有实际测试过。
-- **需要用「查找」定位睡眠中的 Mac**：关掉蓝牙后，离线的 Mac 发不出信号，附近的苹果设备也就找不到它。如果 Wi-Fi 也关掉，睡眠中的 Mac 完全无法定位。
+- **耳机被 Mac 抢走**：合上电脑，用手机接着听歌，睡着的 Mac 却自己连上耳机，把声音打断。
+- **鼠标把 Mac 弄醒**：蓝牙鼠标在包里被挤到，或者桌子被碰了一下，Mac 就醒了。
+- **合着盖子也掉电**：从包里拿出来是热的，或者过了一晚电量少了一大截。
+- **Mac 一直占着手机热点**：盖子合上了，热点还连着，费手机的电。
+- **电脑留在车里不放心**：睡着的笔记本还在往外发蓝牙信号，[有小偷靠这种信号](https://www.cbsnews.com/sanfrancisco/news/thieves-using-bluetooth-locator-apps-to-find-peoples-belongings-in-cars)找车里有没有电脑。
 
 ## 两个开关
 
-点菜单栏图标就能看到。两个开关一开始都是关的，互相独立：
+点菜单栏图标就能看到，可以只开一个，也可以都开：
 
-- **自动关闭蓝牙**：主开关，上面大部分情况开它就够了。
-- **自动关闭 Wi-Fi**：代价更大。Mac 睡眠时会离线，后台不再同步，「查找」也无法通过网络联系到它；唤醒后还要几秒钟重新连接。如果睡眠前 Wi-Fi 本来就是关的，唤醒后会保持关闭。
+- **自动关闭蓝牙**：Mac 睡眠时关掉蓝牙，唤醒后恢复。耳机不会被抢走，碰到鼠标也不会把 Mac 弄醒。
+- **自动关闭 Wi-Fi**：Mac 睡眠时关掉 Wi-Fi，唤醒后恢复。网络不会把 Mac 唤醒，也不会占着手机热点。唤醒后可能要几秒钟才能重新连上。
 
-两个都打开，睡着的 Mac 就相当于进了飞行模式，macOS 自己没有这个功能。
+两个都开，睡着的 Mac 就是飞行模式。看菜单栏图标就知道开了哪个：
 
-BlueFizz 看的是 Mac 有没有真的睡着，而不是盖子有没有合上。插着电源、连着外接显示器的 MacBook，合上盖子也不会睡眠，所以蓝牙和 Wi-Fi 会保持打开，不影响你继续使用。等它真的睡眠了才会关，比如断开显示器，或者点苹果菜单里的「睡眠」。
-
-菜单栏图标会显示这两个开关的状态：开着时，对应的蓝牙或 Wi-Fi 标志是实色；关着时是灰色。退出 BlueFizz 后，两个开关都会暂停，下次打开时恢复。如果没有退出就重启了电脑，即使菜单栏里还没有图标，它们也照常工作，因为负责开关的是一个后台服务。
-
-如果 Mac 在睡眠时重启了，比如自动安装 macOS 更新，你一登录，两者就会自动恢复。登录之前蓝牙键盘可能用不了，所以没有内置键盘的 Mac 请先用线连上键盘再登录。
-
-## 依赖
-
-- 使用 Apple 芯片的 Mac（M1 或更新），不支持 Intel Mac
-- macOS 13 (Ventura) 或更新版本。macOS 13 上还需要 Xcode，因为 Homebrew 没有为它准备现成的 `blueutil`，要当场编译
-- [Homebrew](https://brew.sh)
-- `blueutil` + `sleepwatcher`（首次运行时，应用会补装缺少的）
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-both-dark.png"><img src="docs/images/menubar-both.png" width="60" height="60" alt="蓝牙和 Wi-Fi 标志都是实色"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-bluetooth-dark.png"><img src="docs/images/menubar-bluetooth.png" width="60" height="60" alt="Wi-Fi 标志是灰色"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-wifi-dark.png"><img src="docs/images/menubar-wifi.png" width="60" height="60" alt="蓝牙标志是灰色"></picture></td>
+    <td align="center" width="130"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="60" height="60" alt="两个标志都是灰色"></picture></td>
+  </tr>
+  <tr>
+    <td align="center"><small>两个都开</small></td>
+    <td align="center"><small>只开蓝牙</small></td>
+    <td align="center"><small>只开 Wi&#8209;Fi</small></td>
+    <td align="center"><small>两个都关</small></td>
+  </tr>
+</table>
+</div>
 
 ## 安装
 
-去本仓库的 [Releases](../../releases) 页面下载最新的 `.dmg`，双击挂载后把 `BlueFizz.app` 拖进 `Applications` 文件夹。
+1. [下载 BlueFizz](https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg)，打开下载好的文件，把里面的 BlueFizz 拖到旁边的 Applications 文件夹里。
+2. 打开 BlueFizz。第一次会被 macOS 拦下：点“完成”，再到“系统设置 → 隐私与安全性”，在靠下的位置点“仍要打开”。
+3. 点菜单栏里的 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> 图标，点“一键安装”。macOS 问能不能用蓝牙，点“允许”；问能不能接收按键，拒绝就行。
+4. 打开你想用的开关，就好了。
 
-如果你装的是 BTSleepGuard，也是同样的步骤，然后打开一次 BlueFizz：它会沿用你的设置，让旧应用退出并移到废纸篓。
+“一键安装”要用到 [Homebrew](https://brew.sh/zh-cn/)，一个免费的软件安装工具。没有的话先装它：[下载安装包](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg)，双击，一路点“继续”。
 
-因为目前是 ad-hoc 签名、未经过 Apple 公证，第一次打开时会被 Gatekeeper 拦截，提示 Apple 无法检查它是否包含恶意软件。放行方法（只需一次）：
+## 常见问题
 
-- **macOS 15 及更新版本**：看到提示后，打开“系统设置 → 隐私与安全性”，往下滚动，点“仍要打开”
-- **macOS 13 和 14**：右键 app → “打开” → 弹窗里再次选择“打开”
-- 任何版本也可以在终端执行：
-  ```
-  xattr -cr /Applications/BlueFizz.app
-  ```
+<details>
+<summary><b>合上盖子后，耳机为什么还会自动连上 Mac？</b></summary>
 
-第一次打开时，在面板里点“一键安装”，装好需要的小工具。安装结束时，macOS 会就 `sleepwatcher`（负责检测睡眠和唤醒的小工具）问你：
+因为 Mac 睡着时蓝牙还开着，随时可能又连上你的耳机。macOS 没有“睡眠时关闭蓝牙”的设置，打开 BlueFizz 的“自动关闭蓝牙”就行。
 
-- **能不能使用蓝牙**：请点“允许”，否则 BlueFizz 关不掉蓝牙。
-- **能不能接收按键**：可以拒绝。这是 `sleepwatcher` 的另一项功能要用的，BlueFizz 用不到。
+</details>
 
-macOS 还会提示添加了后台项目，那就是下面说的两个后台服务，名字都显示为 `sleepwatcher`。
+<details>
+<summary><b>合着盖子，一晚上掉很多电怎么办？</b></summary>
 
-然后打开你想用的开关。每个开关第一次打开时，都会先说明有什么代价。
+常常是蓝牙或 Wi-Fi 在不断唤醒电脑。把两个开关都打开，它们就唤醒不了了。
 
-## 安装时会添加什么
-
-在应用里点“一键安装”后，会为当前用户添加：
-
-- Homebrew 的 `blueutil` 和 `sleepwatcher`（已经有的不会重复安装）
-- 放在 `~/Library/Application Support/BTSleepGuard` 里的三个小脚本：睡眠时一个，唤醒时一个，还有一个用来检查蓝牙权限
-- 一个在睡眠和唤醒时运行前两个脚本的后台服务：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.plist`
-- 另一个只在登录时运行一下的服务：如果 Mac 在睡眠时重启过，它会把当时关掉的重新打开：`~/Library/LaunchAgents/com.zhipengtang.btsleepguard.sleepwatcher.login.plist`
-
-这个文件夹和服务沿用了应用以前的名字，这样升级后你的设置和历史记录都还在。
-
-如果你本来就在用 sleepwatcher 跑自己的脚本，两者可以同时工作。应用不会改动你的 `~/.sleep`、`~/.wakeup`，也不会动 Homebrew 的 sleepwatcher 服务。
-
-v0.1.0 曾经把脚本放在这两个文件里。打开新版本时会自动迁移：如果文件内容与 v0.1.0 写入的完全一致，就删除；如果你改过，就原样保留，并提醒你自己删掉旧脚本那一段。
-
-## 如果还是掉电
-
-现在的 Mac 上 Wi-Fi 和蓝牙共用一颗芯片，无论哪一边唤醒了电脑，macOS 记录的唤醒原因都是 `wifibt`。所以如果蓝牙已经关了、电脑还是频繁被唤醒，多半是 Wi-Fi 那一半在起作用。可以这样查看睡眠期间是什么唤醒了电脑：
+想确认是不是这个原因，可以在“终端”里运行：
 
 ```
 pmset -g log | grep wifibt
 ```
 
-以 `ARPT/`（Wi-Fi 设备）结尾的记录，例如 `E_RX_IP_PACKET`、`E_TKO_TCP_DATA`，就是 Wi-Fi 引起的唤醒。如果开着自动关闭蓝牙后仍能看到这类记录，就把 Wi-Fi 的开关也打开。
+`wifibt` 是蓝牙和 Wi-Fi 共用的芯片。显示很多行，多半就是它；几乎没有，那就是别的原因，BlueFizz 帮不上忙。
 
-## 从源码构建
+</details>
+
+<details>
+<summary><b>合上盖子用外接显示器时，蓝牙会断开吗？</b></summary>
+
+不会。这时 Mac 没有睡着，蓝牙和 Wi-Fi 都还开着。等它真的睡了才会关。
+
+</details>
+
+<details>
+<summary><b>哪些情况不适合用？</b></summary>
+
+- **靠蓝牙键盘或鼠标唤醒 Mac**，比如 Mac mini 和 iMac：蓝牙关着时叫不醒，要按电源键，最好备一个有线键盘。
+- **要用「查找」定位睡着的 Mac**：关掉蓝牙或 Wi-Fi 后，可能就找不到它了。
+- **希望 Mac 睡着时还收邮件、同步 iCloud**：关掉 Wi-Fi 后，要等唤醒才会继续。
+- **鼠标或键盘用的是 USB 接收器**：它们不走蓝牙，BlueFizz 管不到，还是会唤醒 Mac。
+
+</details>
+
+<details>
+<summary><b>需要什么样的 Mac？</b></summary>
+
+- Apple 芯片（M1 或更新），不支持 Intel
+- macOS 13 或更新版本
+- [Homebrew](https://brew.sh/zh-cn/)
+
+macOS 13 和 14 装不了 Homebrew 的安装包，要用它首页上的那一行命令来装。macOS 13 还要先装 Xcode。
+
+</details>
+
+<details>
+<summary><b>第一次打开，为什么会被拦下？</b></summary>
+
+因为 BlueFizz 还没有经过苹果的公证，macOS 会先拦下这样的应用，要你自己放行。每个版本只需要一次。
+
+macOS 13 和 14 上，可以右键点 BlueFizz，选“打开”，再点一次“打开”。
+
+习惯用“终端”的话，也可以运行这一行来放行：
 
 ```
-swift build -c release
+xattr -cr /Applications/BlueFizz.app
 ```
 
-或者用脚本生成签名过的 `.app` bundle：
+</details>
+
+<details>
+<summary><b>安装时 macOS 问的两个权限是什么？</b></summary>
+
+- **使用蓝牙**：要允许，不然关不掉蓝牙。不小心点了“不允许”，可以在“系统设置 → 隐私与安全性 → 蓝牙”里打开 `sleepwatcher`。
+- **接收按键**：BlueFizz 用不到，拒绝就行。
+
+提问的 `sleepwatcher` 是负责检测睡眠和唤醒的小工具。
+
+</details>
+
+<details>
+<summary><b>安装时会往电脑里加什么？</b></summary>
+
+- 两个小工具：`blueutil`（开关蓝牙）和 `sleepwatcher`（检测睡眠和唤醒）
+- 几个小脚本和两个后台服务。macOS 提示添加了后台项目 `sleepwatcher`，说的就是它们
+
+卸载时会一起清掉，你本来就装了的工具会保留。如果你在用 sleepwatcher 跑自己的脚本，它们不受影响。
+
+</details>
+
+<details>
+<summary><b>退出 BlueFizz 或重启电脑后，还会自动关吗？</b></summary>
+
+退出后不会：两个开关都暂停，重新打开 BlueFizz 就恢复。
+
+重启后会：就算还没打开 BlueFizz，你之前开着的开关也在起作用，Mac 一睡眠就关掉蓝牙和 Wi-Fi，唤醒后再打开。这时菜单栏里没有图标，想让它也自动出现，在“更多”里打开“开机自动启动”。
+
+</details>
+
+<details>
+<summary><b>怎么更新？</b></summary>
+
+先退出 BlueFizz（更多 → 退出），再按上面的第 1、2 步装新版本，问到时点“替换”。你的设置都会保留。
+
+</details>
+
+<details>
+<summary><b>怎么卸载？</b></summary>
+
+点菜单栏图标，选择“更多 → 完全卸载…”。
+
+不要直接把应用拖进废纸篓，那样后台服务会留下来。已经拖了也没关系：重新下载并打开 BlueFizz，再选“完全卸载…”。
+
+应用打不开的话，可以下载本仓库，在文件夹里运行 `bash Scripts/uninstall.sh`。
+
+</details>
+
+<details>
+<summary><b>怎么从源码构建？</b></summary>
 
 ```
 ./Scripts/build_app.sh
 cp -R dist/BlueFizz.app /Applications/
 ```
 
-## 卸载
+</details>
 
-在应用里选择“更多 → 完全卸载…”。如果应用打不开，就下载本仓库（**Code → Download ZIP**），解压后在文件夹里运行：
+## 许可证
 
-```
-bash Scripts/uninstall.sh
-```
-
-如果你已经直接从“应用程序”文件夹里把应用删了，就不会再自动关闭任何东西，但那两个后台服务还留着。运行上面的脚本可以清理掉，重新打开 BlueFizz 再从里面卸载也可以。
-
-两种方式都只移除应用自己添加的东西。`blueutil` 和 `sleepwatcher` 只有在当初是由应用安装的情况下才会被卸载。v0.1.0 没有记录这一点，所以从 v0.1.0 升级上来的会保留。如果不需要它们，可以运行：
-
-```
-brew uninstall blueutil sleepwatcher
-```
+[MIT](LICENSE)
