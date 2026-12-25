@@ -21,7 +21,7 @@ struct BlueFizzApp: App {
         .defaultSize(width: 480, height: 380)
         .commands {
             // ⌘Q in one of the windows. The standard command would only end the
-            // app, and the background service would carry on without it.
+            // app, and leave settings behind if it has just been uninstalled.
             CommandGroup(replacing: .appTermination) {
                 Button(state.strings.quit) { state.quit() }
                     .keyboardShortcut("q")

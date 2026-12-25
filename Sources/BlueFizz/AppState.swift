@@ -131,10 +131,6 @@ final class AppState: ObservableObject {
 
         FormerApp.replace()
 
-        // Every launch (including one right after the user quit, which
-        // suspends automation below) means live enforcement should resume.
-        defaults.set(false, forKey: "automationSuspended")
-
         if SleepWakeService.isInstalled {
             SleepWakeService.update()
         } else if hasSettingsFromV010 && LegacySetup.isPresent {
@@ -188,25 +184,12 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Not a user-facing setting — purely operational. sleepwatcher runs as
-    /// its own launchd-supervised service independent of this app's
-    /// process, so quitting alone wouldn't stop it from enforcing
-    /// `autoToggleEnabled`. Quitting sets this flag so the scripts stand
-    /// down while the app isn't running, WITHOUT touching autoToggleEnabled
-    /// itself — so the toggle position the user left it in is exactly
-    /// what's remembered (and resumed) next launch.
-    func suspendAutomationForQuit() {
-        defaults.set(true, forKey: "automationSuspended")
-    }
-
-    /// Only for when the user chooses to quit, not when macOS ends the app, for
-    /// example to restart.
+    /// Quitting also pauses the switches, because sleep.sh only acts while the
+    /// app is running. They stay where they are for the next launch.
     func quit() {
         if isUninstalled {
             // Not all settings are written by us, macOS adds some as well.
             defaults.removePersistentDomain(forName: AppIdentifiers.bundleID)
-        } else {
-            suspendAutomationForQuit()
         }
         NSApplication.shared.terminate(nil)
     }

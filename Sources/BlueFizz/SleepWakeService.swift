@@ -35,8 +35,11 @@ enum BluetoothAccess {
 }
 
 /// The background half of the app: sleep.sh and wakeup.sh, plus a LaunchAgent
-/// that keeps a sleepwatcher running which calls them. launchd supervises it
-/// independently of the UI, so the app crashing doesn't end the protection.
+/// that keeps a sleepwatcher running which calls them. launchd runs it whether
+/// or not the app is open, so sleep.sh looks for the app and does nothing
+/// without it. wakeup.sh works either way: a radio that sleep.sh switched off
+/// has to come back on, even if the app has quit or the Mac has restarted in
+/// the meantime.
 ///
 /// Homebrew comes with a sleepwatcher service too, but that one runs ~/.sleep
 /// and ~/.wakeup, which is where its users are told to put their own scripts.
@@ -283,7 +286,6 @@ enum SleepWakeService {
 
     BT_ENABLED=$(defaults read "$BUNDLE_ID" bluetoothEnabled 2>/dev/null || echo 0)
     WIFI_ENABLED=$(defaults read "$BUNDLE_ID" wifiEnabled 2>/dev/null || echo 0)
-    SUSPENDED=$(defaults read "$BUNDLE_ID" automationSuspended 2>/dev/null || echo 0)
 
     log() { echo "$(date -u +%FT%TZ) $*" >> "$HISTORY_LOG"; }
     # Without an argument it prints whether Bluetooth is on, 0 and 1 switch it.
@@ -317,15 +319,13 @@ enum SleepWakeService {
 
     """
 
-    private static var sleepScript: String { scriptPreamble + """
+    private static let sleepScript = scriptPreamble + """
 
-    [ "$SUSPENDED" == "1" ] && exit 0
     [ "$BT_ENABLED" != "1" ] && [ "$WIFI_ENABLED" != "1" ] && exit 0
 
-    # Someone deleted the app without uninstalling it, so there would be no way
-    # to switch this off any more.
-    APP=\(quotedForShell(InstalledApp.url?.path ?? ""))
-    [ -n "$APP" ] && [ ! -e "$APP" ] && ! /usr/bin/pgrep -qx BlueFizz && exit 0
+    # Only while the user has BlueFizz running. Without its icon in the menu bar
+    # nobody could tell why a radio goes off, or make it stop.
+    /usr/bin/pgrep -qx -U "$UID" BlueFizz || exit 0
 
     # The marker files exist only while a radio is off because of this script,
     # and wakeup.sh removes them once it is back on. If a radio is already off
@@ -375,11 +375,7 @@ enum SleepWakeService {
       fi
     fi
 
-    """ + scriptLogCleanup }
-
-    private static func quotedForShell(_ text: String) -> String {
-        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
+    """ + scriptLogCleanup
 
     private static let wakeScript = scriptPreamble + """
 

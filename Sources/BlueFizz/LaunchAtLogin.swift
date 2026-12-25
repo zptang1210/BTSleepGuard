@@ -1,9 +1,9 @@
 import ServiceManagement
 
-/// Wraps SMAppService for the UI app itself only. This is independent of
-/// the background service's LaunchAgent (see SleepWakeService), which
-/// handles the core sleep/wake automation regardless of whether this app
-/// is set to launch at login.
+/// Wraps SMAppService for the UI app itself only. The background service has a
+/// LaunchAgent of its own (see SleepWakeService), but it switches nothing off
+/// unless the app is running. So this is what keeps the switches working after
+/// a restart without the user having to open the app.
 enum LaunchAtLogin {
     static var status: SMAppService.Status { SMAppService.mainApp.status }
     static var isEnabled: Bool { status == .enabled }
