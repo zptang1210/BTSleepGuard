@@ -7,6 +7,16 @@ APP_NAME="BlueFizz"
 BUILD_DIR=".build/release"
 APP_BUNDLE="dist/${APP_NAME}.app"
 
+# Without Xcode, Apple's command line tools can't compile SwiftUI code against
+# the macOS 27 SDK: the macro behind @State only comes with Xcode. They bring the
+# macOS 26 SDK along as well, where @State isn't a macro yet.
+DEVELOPER="$(xcode-select -p)"
+if [ -z "${SDKROOT:-}" ] && [ "${DEVELOPER##*/}" = "CommandLineTools" ]; then
+    for sdk in "${DEVELOPER}"/SDKs/MacOSX26.*.sdk; do
+        if [ -d "${sdk}" ]; then export SDKROOT="${sdk}"; fi
+    done
+fi
+
 echo "==> Building release binary"
 swift build -c release
 
