@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg"><img src="docs/images/download-zh.png" width="212" height="46" alt="下载 macOS 版"></a>
+  <a href="https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg"><img src="docs/images/download-zh.png" width="212" height="46" alt="下载 macOS 版"></a>
 </p>
 
 <p align="center">
@@ -64,10 +64,10 @@ Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
 
 ## 安装
 
-1. [下载 BlueFizz](https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg)，打开下载好的文件，把里面的 BlueFizz 拖到旁边的 Applications 文件夹里。
+1. [下载 BlueFizz](https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg)，打开下载好的文件，把里面的 BlueFizz 拖到旁边的 Applications 文件夹里。
 2. 打开 BlueFizz。第一次会被 macOS 拦下：点“完成”，再到“系统设置 → 隐私与安全性”，在靠下的位置点“仍要打开”。
 3. 点菜单栏里的 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> 图标，点“一键安装”。macOS 问能不能用蓝牙，点“允许”；问能不能接收按键，拒绝就行。
-4. 打开你想用的开关，就好了。
+4. 打开你想用的开关，就好了。想让 BlueFizz 每次开机都自动运行，再打开“更多”里的“开机自动启动”。
 
 “一键安装”要用到 [Homebrew](https://brew.sh/zh-cn/)，一个免费的软件安装工具。没有的话先装它：[下载安装包](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg)，双击，一路点“继续”。
 
@@ -161,9 +161,9 @@ xattr -cr /Applications/BlueFizz.app
 <details>
 <summary><b>退出 BlueFizz 或重启电脑后，还会自动关吗？</b></summary>
 
-退出后不会：两个开关都暂停，重新打开 BlueFizz 就恢复。
+不会。BlueFizz 只在运行时起作用，也就是菜单栏里有它的图标的时候。退出后，或者重启后还没打开它时，蓝牙和 Wi-Fi 都不会被关掉。
 
-重启后会：就算还没打开 BlueFizz，你之前开着的开关也在起作用，Mac 一睡眠就关掉蓝牙和 Wi-Fi，唤醒后再打开。这时菜单栏里没有图标，想让它也自动出现，在“更多”里打开“开机自动启动”。
+想让它每次开机都自动运行，在“更多”里打开“开机自动启动”。
 
 </details>
 

@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg"><img src="docs/images/download-en.png" width="212" height="46" alt="Download for macOS"></a>
+  <a href="https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg"><img src="docs/images/download-en.png" width="212" height="46" alt="Download for macOS"></a>
 </p>
 
 <p align="center">
@@ -63,10 +63,10 @@ With both on, your Mac sleeps in airplane mode. The menu bar icon shows which on
 
 ## Installation
 
-1. [Download BlueFizz](https://github.com/zptang1210/BlueFizz/releases/download/v0.2.1/BlueFizz-v0.2.1.dmg), open the file, and drag BlueFizz onto the Applications folder next to it.
+1. [Download BlueFizz](https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg), open the file, and drag BlueFizz onto the Applications folder next to it.
 2. Open BlueFizz. The first time, macOS blocks it: click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway** further down.
 3. Click the <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> icon in the menu bar, then click **Install**. When macOS asks about Bluetooth, click **Allow**. When it asks about keystrokes, you can deny it.
-4. Turn on the switches you want. That's it.
+4. Turn on the switches you want. That's it. If you want BlueFizz to start by itself after a restart, also turn on **Launch at Login** under **More**.
 
 **Install** needs [Homebrew](https://brew.sh), a free tool for installing software. If you don't have it yet, get it first: [download its installer](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg), double-click it, and click Continue until it's done.
 
@@ -160,9 +160,9 @@ Uninstalling removes all of it, except for tools you already had. If you use sle
 <details>
 <summary><b>Does it still work after I quit BlueFizz or restart my Mac?</b></summary>
 
-Not after quitting: both switches pause until you open BlueFizz again.
+No. BlueFizz only works while it's running, which is when its icon is in the menu bar. After you quit it, or restart your Mac without opening it again, it doesn't turn anything off.
 
-After a restart, yes. The switches you turned on keep working even before you open BlueFizz: Bluetooth and Wi-Fi go off when your Mac sleeps and come back on when it wakes. Only the menu bar icon is missing. If you want it to appear by itself, turn on Launch at Login under More.
+To have it start by itself whenever you log in, turn on Launch at Login under More.
 
 </details>
 
