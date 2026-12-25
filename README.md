@@ -197,6 +197,8 @@ If the app won't open, download this repository and run `bash Scripts/uninstall.
 <summary><b>How do I build it from source?</b></summary>
 
 ```
+git clone -b experimental https://github.com/zptang1210/BlueFizz.git
+cd BlueFizz
 ./Scripts/build_app.sh
 cp -R dist/BlueFizz.app /Applications/
 ```

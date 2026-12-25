@@ -198,6 +198,8 @@ xattr -cr /Applications/BlueFizz.app
 <summary><b>怎么从源码构建？</b></summary>
 
 ```
+git clone -b experimental https://github.com/zptang1210/BlueFizz.git
+cd BlueFizz
 ./Scripts/build_app.sh
 cp -R dist/BlueFizz.app /Applications/
 ```
