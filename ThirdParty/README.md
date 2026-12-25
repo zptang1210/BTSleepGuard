@@ -14,3 +14,6 @@ this folder.
 | Website | https://github.com/toy/blueutil | https://www.bernhard-baehr.de |
 
 `build.sh` in this folder builds both from the source code.
+
+BlueFizz runs copies of them. The copy of sleepwatcher is called BlueFizz Helper,
+because macOS shows that name when it asks about permissions.

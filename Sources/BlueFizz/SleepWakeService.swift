@@ -75,8 +75,13 @@ enum SleepWakeService {
         usesHomebrew ? HelperTool.sleepwatcher.homebrewPath : HelperTool.sleepwatcher.copy.path
     }
     private static var blueutilPathInShell: String {
-        usesHomebrew ? HelperTool.blueutil.homebrewPath : "\(AppFiles.folderInShell)/\(HelperTool.blueutil.rawValue)"
+        let copy = HelperTool.blueutil.copy.lastPathComponent
+        return usesHomebrew ? HelperTool.blueutil.homebrewPath : "\(AppFiles.folderInShell)/\(copy)"
     }
+
+    /// What macOS calls the service when it asks about permissions, and in
+    /// System Settings.
+    static var nameInSystemSettings: String { URL(fileURLWithPath: sleepwatcherPath).lastPathComponent }
 
     private static var agentDefinition: [String: Any] {
         [

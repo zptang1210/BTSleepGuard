@@ -139,6 +139,10 @@ struct MenuBarPopoverView: View {
         homebrewPackages.filter { $0.isInHomebrew && !packagesToUninstall.contains($0) }
     }
 
+    private func withServiceName(_ text: String) -> String {
+        String(format: text, SleepWakeService.nameInSystemSettings)
+    }
+
     private func names(_ packages: [HelperTool]) -> String {
         packages.map(\.rawValue).joined(separator: ", ")
     }
@@ -150,7 +154,7 @@ struct MenuBarPopoverView: View {
         Text(s.setupTitle).font(.headline)
         Group {
             Text(s.setupDescription)
-            Text(s.setupPermissions)
+            Text(withServiceName(s.setupPermissions))
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
@@ -215,7 +219,7 @@ struct MenuBarPopoverView: View {
     private func mainView(_ s: Strings) -> some View {
         if state.isServiceSwitchedOff {
             VStack(alignment: .leading, spacing: 8) {
-                problemText(s.serviceSwitchedOff)
+                problemText(withServiceName(s.serviceSwitchedOff))
                 Button(s.openSystemSettings) { SMAppService.openSystemSettingsLoginItems() }
             }
             Divider()
@@ -226,13 +230,13 @@ struct MenuBarPopoverView: View {
             }
             Divider()
         } else if state.bluetoothAccess == .undecided {
-            Text(s.bluetoothAccessUndecided)
+            Text(withServiceName(s.bluetoothAccessUndecided))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             Divider()
         } else if state.bluetoothAccess == .refused && state.autoToggleEnabled {
             VStack(alignment: .leading, spacing: 8) {
-                problemText(s.bluetoothAccessRefused)
+                problemText(withServiceName(s.bluetoothAccessRefused))
                 Button(s.openSystemSettings) { openBluetoothPrivacySettings() }
             }
             Divider()

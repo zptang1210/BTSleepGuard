@@ -135,18 +135,18 @@ xattr -cr /Applications/BlueFizz.app
 <details>
 <summary><b>What are the two permissions macOS asks about?</b></summary>
 
-- **Bluetooth:** please allow it, or BlueFizz can't turn Bluetooth off. If you clicked Don't Allow by mistake, turn on `sleepwatcher` in System Settings → Privacy & Security → Bluetooth.
+- **Bluetooth:** please allow it, or BlueFizz can't turn Bluetooth off. If you clicked Don't Allow by mistake, turn on BlueFizz Helper in System Settings → Privacy & Security → Bluetooth.
 - **Keystrokes:** BlueFizz doesn't need this, so you can deny it.
 
-`sleepwatcher`, the one that is asking, is the small tool that notices when your Mac sleeps and wakes.
+BlueFizz Helper, the one that is asking, is BlueFizz's background program. It notices when your Mac sleeps and wakes.
 
 </details>
 
 <details>
 <summary><b>What does the installation add to my Mac?</b></summary>
 
-- two small tools: `blueutil` (turns Bluetooth on and off) and `sleepwatcher` (notices sleep and wake)
-- a few small scripts and two background services; when macOS says that background items called `sleepwatcher` were added, that's them
+- two small tools: `blueutil` (turns Bluetooth on and off) and `sleepwatcher` (notices sleep and wake; macOS shows it as BlueFizz Helper)
+- a few small scripts and two background services; when macOS says that background items called BlueFizz Helper were added, that's them
 
 Uninstalling removes all of it. If you use a `sleepwatcher` of your own to run scripts, it isn't affected.
 

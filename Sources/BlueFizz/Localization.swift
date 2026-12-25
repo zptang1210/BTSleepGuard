@@ -41,6 +41,7 @@ struct Strings {
 
     let setupTitle: String
     let setupDescription: String
+    /// Takes SleepWakeService.nameInSystemSettings.
     let setupPermissions: String
     let installButton: String
     let stepInstallService: String
@@ -50,6 +51,7 @@ struct Strings {
 
     let dependencyBrokenBanner: String
     let fixDependencies: String
+    // These three take SleepWakeService.nameInSystemSettings, too.
     let serviceSwitchedOff: String
     let bluetoothAccessUndecided: String
     let bluetoothAccessRefused: String
@@ -120,8 +122,8 @@ enum Loc {
         wifiConfirmMessage: "Turning Wi-Fi off while asleep takes this Mac offline until it wakes: no background sync (iCloud, Mail, Power Nap), no wake for network access, and Find My can't locate, lock, or erase it over the network. If Bluetooth is being turned off too, a sleeping Mac can't be located at all. Wi-Fi also needs a few seconds to reconnect after waking.",
 
         setupTitle: "Setup Required",
-        setupDescription: "BlueFizz needs a small background service called “sleepwatcher”, which notices when your Mac goes to sleep and wakes up. Click Install to add it.",
-        setupPermissions: "At the end, macOS asks whether “sleepwatcher” may use Bluetooth. Please click Allow, or Bluetooth can't be turned off. macOS may also ask whether it may receive keystrokes. BlueFizz doesn't need that, so you can deny it.",
+        setupDescription: "BlueFizz needs a small background service that notices when your Mac goes to sleep and wakes up. Click Install to add it.",
+        setupPermissions: "At the end, macOS asks whether “%@” may use Bluetooth. Please click Allow, or Bluetooth can't be turned off. macOS may also ask whether it may receive keystrokes. BlueFizz doesn't need that, so you can deny it.",
         installButton: "Install",
         stepInstallService: "Installing background service…",
         stepStartService: "Starting background service…",
@@ -130,9 +132,9 @@ enum Loc {
 
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
-        serviceSwitchedOff: "The background service is switched off. Please turn on “sleepwatcher” in System Settings → General → Login Items & Extensions. If it's there twice, turn on both.",
-        bluetoothAccessUndecided: "macOS is asking whether “sleepwatcher” may use Bluetooth. Please click Allow, or BlueFizz can't turn Bluetooth off. If macOS also asks about keystrokes, you can deny that.",
-        bluetoothAccessRefused: "BlueFizz can't turn Bluetooth off, because “sleepwatcher” isn't allowed to use it. Please turn it on in System Settings → Privacy & Security → Bluetooth.",
+        serviceSwitchedOff: "The background service is switched off. Please turn on “%@” in System Settings → General → Login Items & Extensions. If it's there twice, turn on both.",
+        bluetoothAccessUndecided: "macOS is asking whether “%@” may use Bluetooth. Please click Allow, or BlueFizz can't turn Bluetooth off. If macOS also asks about keystrokes, you can deny that.",
+        bluetoothAccessRefused: "BlueFizz can't turn Bluetooth off, because “%@” isn't allowed to use it. Please turn it on in System Settings → Privacy & Security → Bluetooth.",
         openSystemSettings: "Open System Settings",
         legacyScriptNotice: "~/.sleep or ~/.wakeup still contains a script from an older version of this app, with changes of yours. That script no longer does anything, and commands after it don't run. Please remove it from the file.",
         formerAppNotice: "This app used to be called BTSleepGuard. The old version is still in the same folder and couldn't be moved to the Trash. Please move it there yourself.",
@@ -191,8 +193,8 @@ enum Loc {
         wifiConfirmMessage: "合盖睡眠期间关闭Wi-Fi，这台Mac在唤醒前会完全离线：后台同步（iCloud、邮件、Power Nap）和「唤醒以供网络访问」都会停止，「查找我的Mac」也无法通过网络定位、锁定或抹掉它。如果蓝牙也同时被关闭，睡眠中的电脑将完全无法被定位。另外，唤醒后Wi-Fi需要几秒钟才能重新连上。",
 
         setupTitle: "需要完成设置",
-        setupDescription: "BlueFizz 需要一个很小的后台服务“sleepwatcher”，由它检测 Mac 的睡眠和唤醒。点「一键安装」就能装好。",
-        setupPermissions: "安装结束时，macOS 会询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则无法关闭蓝牙。macOS 可能还会问它能否接收按键，BlueFizz 用不到这个权限，可以拒绝。",
+        setupDescription: "BlueFizz 需要一个很小的后台服务，由它检测 Mac 的睡眠和唤醒。点「一键安装」就能装好。",
+        setupPermissions: "安装结束时，macOS 会询问是否允许“%@”使用蓝牙，请点「允许」，否则无法关闭蓝牙。macOS 可能还会问它能否接收按键，BlueFizz 用不到这个权限，可以拒绝。",
         installButton: "一键安装",
         stepInstallService: "正在安装后台服务…",
         stepStartService: "正在启动后台服务…",
@@ -201,9 +203,9 @@ enum Loc {
 
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",
-        serviceSwitchedOff: "后台服务被关掉了。请在「系统设置 → 通用 → 登录项与扩展」里打开“sleepwatcher”，如果有两个，都要打开。",
-        bluetoothAccessUndecided: "macOS 正在询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则 BlueFizz 无法关闭蓝牙。如果还问到能否接收按键，可以拒绝。",
-        bluetoothAccessRefused: "BlueFizz 无法关闭蓝牙，因为“sleepwatcher”没有使用蓝牙的权限。请在「系统设置 → 隐私与安全性 → 蓝牙」里打开它。",
+        serviceSwitchedOff: "后台服务被关掉了。请在「系统设置 → 通用 → 登录项与扩展」里打开“%@”，如果有两个，都要打开。",
+        bluetoothAccessUndecided: "macOS 正在询问是否允许“%@”使用蓝牙，请点「允许」，否则 BlueFizz 无法关闭蓝牙。如果还问到能否接收按键，可以拒绝。",
+        bluetoothAccessRefused: "BlueFizz 无法关闭蓝牙，因为“%@”没有使用蓝牙的权限。请在「系统设置 → 隐私与安全性 → 蓝牙」里打开它。",
         openSystemSettings: "打开系统设置",
         legacyScriptNotice: "~/.sleep 或 ~/.wakeup 里还留着本App旧版的脚本，其中有你自己的改动。旧脚本已经不再起作用，写在它后面的命令也不会执行，请把旧脚本从文件里删掉。",
         formerAppNotice: "本App以前叫 BTSleepGuard。旧版还在同一个文件夹里，没能自动移到废纸篓，请手动把它移过去。",

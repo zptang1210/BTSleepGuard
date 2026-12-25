@@ -15,7 +15,12 @@ enum HelperTool: String, CaseIterable {
     private var original: URL {
         Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/\(rawValue)")
     }
-    var copy: URL { AppFiles.folder.appendingPathComponent(rawValue) }
+    var copy: URL { AppFiles.folder.appendingPathComponent(copyName) }
+
+    /// sleepwatcher is the one that macOS asks the user about, by the name of
+    /// its file. "sleepwatcher" wouldn't tell them what this belongs to. If the
+    /// name changes, macOS asks everybody once more.
+    private var copyName: String { self == .sleepwatcher ? "BlueFizz Helper" : rawValue }
 
     var isCopied: Bool {
         guard let program = try? Data(contentsOf: original) else { return false }

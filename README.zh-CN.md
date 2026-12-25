@@ -136,18 +136,18 @@ xattr -cr /Applications/BlueFizz.app
 <details>
 <summary><b>安装时 macOS 问的两个权限是什么？</b></summary>
 
-- **使用蓝牙**：要允许，不然关不掉蓝牙。不小心点了“不允许”，可以在“系统设置 → 隐私与安全性 → 蓝牙”里打开 `sleepwatcher`。
+- **使用蓝牙**：要允许，不然关不掉蓝牙。不小心点了“不允许”，可以在“系统设置 → 隐私与安全性 → 蓝牙”里打开“BlueFizz Helper”。
 - **接收按键**：BlueFizz 用不到，拒绝就行。
 
-提问的 `sleepwatcher` 是负责检测睡眠和唤醒的小工具。
+提问的“BlueFizz Helper”是 BlueFizz 的后台程序，负责检测睡眠和唤醒。
 
 </details>
 
 <details>
 <summary><b>安装时会往电脑里加什么？</b></summary>
 
-- 两个小工具：`blueutil`（开关蓝牙）和 `sleepwatcher`（检测睡眠和唤醒）
-- 几个小脚本和两个后台服务。macOS 提示添加了后台项目 `sleepwatcher`，说的就是它们
+- 两个小工具：`blueutil`（开关蓝牙）和 `sleepwatcher`（检测睡眠和唤醒，macOS 里显示为“BlueFizz Helper”）
+- 几个小脚本和两个后台服务。macOS 提示添加了后台项目“BlueFizz Helper”，说的就是它们
 
 卸载时会一起清掉。如果你自己也装了 `sleepwatcher` 跑脚本，不受影响。
 
