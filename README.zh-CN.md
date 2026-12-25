@@ -69,8 +69,6 @@ Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
 3. 点菜单栏里的 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> 图标，点“一键安装”。macOS 问能不能用蓝牙，点“允许”；问能不能接收按键，拒绝就行。
 4. 打开你想用的开关，就好了。想让 BlueFizz 每次开机都自动运行，再打开“更多”里的“开机自动启动”。
 
-“一键安装”要用到 [Homebrew](https://brew.sh/zh-cn/)，一个免费的软件安装工具。没有的话先装它：[下载安装包](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg)，双击，一路点“继续”。
-
 ## 常见问题
 
 <details>
@@ -117,9 +115,6 @@ pmset -g log | grep wifibt
 
 - Apple 芯片（M1 或更新），不支持 Intel
 - macOS 13 或更新版本
-- [Homebrew](https://brew.sh/zh-cn/)
-
-macOS 13 和 14 装不了 Homebrew 的安装包，要用它首页上的那一行命令来装。macOS 13 还要先装 Xcode。
 
 </details>
 
@@ -154,7 +149,7 @@ xattr -cr /Applications/BlueFizz.app
 - 两个小工具：`blueutil`（开关蓝牙）和 `sleepwatcher`（检测睡眠和唤醒）
 - 几个小脚本和两个后台服务。macOS 提示添加了后台项目 `sleepwatcher`，说的就是它们
 
-卸载时会一起清掉，你本来就装了的工具会保留。如果你在用 sleepwatcher 跑自己的脚本，它们不受影响。
+卸载时会一起清掉。如果你自己也装了 `sleepwatcher` 跑脚本，不受影响。
 
 </details>
 
@@ -197,4 +192,4 @@ cp -R dist/BlueFizz.app /Applications/
 
 ## 许可证
 
-[MIT](LICENSE)
+[MIT](LICENSE)。BlueFizz 自带的 [blueutil](https://github.com/toy/blueutil)（MIT）和 [sleepwatcher](https://www.bernhard-baehr.de)（GPL-3.0 或更新版本）是别人写的独立程序，它们的许可证和源代码在 [ThirdParty](ThirdParty) 文件夹里。

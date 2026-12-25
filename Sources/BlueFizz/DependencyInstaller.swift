@@ -1,26 +1,11 @@
 import Foundation
 
-/// The two Homebrew packages the sleep/wake scripts need.
-enum HomebrewPackage: String, CaseIterable {
-    case blueutil
-    case sleepwatcher
-
-    private var path: String {
-        switch self {
-        case .blueutil: return SleepWakeService.blueutilPath
-        case .sleepwatcher: return SleepWakeService.sleepwatcherPath
-        }
-    }
-
-    var isInstalled: Bool { FileManager.default.isExecutableFile(atPath: path) }
-}
-
 /// One-click install and one-click uninstall. Both are just a sequence of
 /// steps with progress callbacks; the scripts and the background service
 /// they set up are SleepWakeService's.
 ///
-/// Deliberately NOT @MainActor: the brew install/uninstall calls can take
-/// several seconds, and running them here (off the main actor, with the
+/// Deliberately NOT @MainActor: having Homebrew uninstall something can take
+/// several seconds, and running it here (off the main actor, with the
 /// actual Process work explicitly dispatched to a background queue in
 /// `runBrew`) keeps the UI responsive. Any touch of AppState hops to
 /// MainActor explicitly via `MainActor.run`.
@@ -32,20 +17,23 @@ enum DependencyInstaller {
 
     // MARK: - Which Homebrew packages are ours to remove
 
-    private static let installedBySetupKey = "packagesInstalledByApp"
+    /// What setup had Homebrew install, back when it did that (up to v0.2.2).
+    /// Packages it found already there aren't in this list. v0.1.0 didn't
+    /// record any, so where it did the setup both count as the user's.
+    private static var installedBySetup: [HelperTool] {
+        (UserDefaults.standard.stringArray(forKey: "packagesInstalledByApp") ?? []).compactMap(HelperTool.init)
+    }
 
-    /// The packages setup had to install, as opposed to the ones it found
-    /// already there. v0.1.0 didn't record this, so where it did the setup
-    /// this is empty and both packages count as the user's.
-    private static var installedBySetup: [HomebrewPackage] {
-        get { (UserDefaults.standard.stringArray(forKey: installedBySetupKey) ?? []).compactMap(HomebrewPackage.init) }
-        set { UserDefaults.standard.set(newValue.map(\.rawValue), forKey: installedBySetupKey) }
+    /// The Homebrew packages this app has something to do with. Any others the
+    /// user may have are none of its business, even if they are the same two.
+    static var homebrewPackages: [HelperTool] {
+        SleepWakeService.usesHomebrew ? HelperTool.allCases : installedBySetup.filter(\.isInHomebrew)
     }
 
     /// What uninstall() would remove from Homebrew right now.
-    static var packagesToUninstall: [HomebrewPackage] {
+    static var packagesToUninstall: [HelperTool] {
         installedBySetup.filter { package in
-            package.isInstalled
+            package.isInHomebrew
                 && !(package == .sleepwatcher && SleepWakeService.isHomebrewServiceRunning)
         }
     }
@@ -55,33 +43,9 @@ enum DependencyInstaller {
     static func install(progress: @escaping (String) -> Void) async -> Result<Void, StepError> {
         let strings = await MainActor.run { AppState.shared.strings }
 
-        progress(strings.stepCheckHomebrew)
-        guard FileManager.default.isExecutableFile(atPath: "/opt/homebrew/bin/brew") else {
-            return .failure(StepError(stepDescription: strings.stepCheckHomebrew, detail: strings.homebrewMissing))
-        }
-
-        let missing = HomebrewPackage.allCases.filter { !$0.isInstalled }
-        if !missing.isEmpty {
-            progress("\(strings.stepInstallPackages) \(strings.mayTakeMinutes)")
-            let error = await runBrew(["install"] + missing.map(\.rawValue))
-            // Recorded before looking at the error, because brew may have
-            // installed one of them and failed on the other.
-            let before = installedBySetup
-            installedBySetup = HomebrewPackage.allCases.filter {
-                before.contains($0) || (missing.contains($0) && $0.isInstalled)
-            }
-            if let error {
-                let command = "brew install " + missing.map(\.rawValue).joined(separator: " ")
-                return .failure(StepError(
-                    stepDescription: strings.stepInstallPackages,
-                    detail: "\(summary(ofBrewError: error))\n\(String(format: strings.brewErrorHint, command))"
-                ))
-            }
-        }
-
-        progress(strings.stepWriteScripts)
+        progress(strings.stepInstallService)
         if let error = SleepWakeService.writeFiles() {
-            return .failure(StepError(stepDescription: strings.stepWriteScripts, detail: error))
+            return .failure(StepError(stepDescription: strings.stepInstallService, detail: error))
         }
 
         progress(strings.stepStartService)
@@ -98,7 +62,7 @@ enum DependencyInstaller {
         guard health.allHealthy else {
             return .failure(StepError(
                 stepDescription: strings.stepVerify,
-                detail: "blueutil=\(health.blueutilPresent) sleepwatcher=\(health.sleepwatcherPresent) running=\(health.serviceRunning) scripts=\(health.scriptsInstalled)"
+                detail: "tools=\(health.toolsPresent) running=\(health.serviceRunning) scripts=\(health.scriptsInstalled)"
             ))
         }
 
@@ -173,13 +137,5 @@ enum DependencyInstaller {
                 ))
             }
         }
-    }
-
-    /// The part that says what went wrong, and no more of it than fits into the
-    /// popover: warnings can come first, and a whole build log can follow.
-    private static func summary(ofBrewError text: String) -> String {
-        let start = text.range(of: "Error: ")?.lowerBound ?? text.startIndex
-        let summary = text[start...].trimmingCharacters(in: .whitespacesAndNewlines)
-        return summary.count > 300 ? summary.prefix(300) + "…" : summary
     }
 }

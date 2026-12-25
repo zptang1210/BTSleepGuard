@@ -42,17 +42,11 @@ struct Strings {
     let setupTitle: String
     let setupDescription: String
     let setupPermissions: String
-    let homebrewMissing: String
     let installButton: String
-    let stepCheckHomebrew: String
-    let stepInstallPackages: String
-    let mayTakeMinutes: String
-    let stepWriteScripts: String
+    let stepInstallService: String
     let stepStartService: String
     let stepVerify: String
     let failedAtStep: String
-    /// Takes the command.
-    let brewErrorHint: String
 
     let dependencyBrokenBanner: String
     let fixDependencies: String
@@ -126,18 +120,13 @@ enum Loc {
         wifiConfirmMessage: "Turning Wi-Fi off while asleep takes this Mac offline until it wakes: no background sync (iCloud, Mail, Power Nap), no wake for network access, and Find My can't locate, lock, or erase it over the network. If Bluetooth is being turned off too, a sleeping Mac can't be located at all. Wi-Fi also needs a few seconds to reconnect after waking.",
 
         setupTitle: "Setup Required",
-        setupDescription: "BlueFizz needs two small helper tools from Homebrew: blueutil (toggles Bluetooth power) and sleepwatcher (detects real sleep/wake). Setup installs whichever is missing and adds a background service that acts when your Mac sleeps and wakes.",
+        setupDescription: "BlueFizz needs a small background service called “sleepwatcher”, which notices when your Mac goes to sleep and wakes up. Click Install to add it.",
         setupPermissions: "At the end, macOS asks whether “sleepwatcher” may use Bluetooth. Please click Allow, or Bluetooth can't be turned off. macOS may also ask whether it may receive keystrokes. BlueFizz doesn't need that, so you can deny it.",
-        homebrewMissing: "Homebrew not found. Please install it first from https://brew.sh, then try again.",
         installButton: "Install",
-        stepCheckHomebrew: "Checking Homebrew…",
-        stepInstallPackages: "Installing missing Homebrew tools…",
-        mayTakeMinutes: "This can take a few minutes.",
-        stepWriteScripts: "Installing sleep/wake scripts…",
+        stepInstallService: "Installing background service…",
         stepStartService: "Starting background service…",
         stepVerify: "Verifying…",
         failedAtStep: "Failed at step: ",
-        brewErrorHint: "To see everything Homebrew says, run this in Terminal: %@",
 
         dependencyBrokenBanner: "Auto-toggle unavailable — a required dependency is missing or not running.",
         fixDependencies: "Fix Dependencies",
@@ -202,18 +191,13 @@ enum Loc {
         wifiConfirmMessage: "合盖睡眠期间关闭Wi-Fi，这台Mac在唤醒前会完全离线：后台同步（iCloud、邮件、Power Nap）和「唤醒以供网络访问」都会停止，「查找我的Mac」也无法通过网络定位、锁定或抹掉它。如果蓝牙也同时被关闭，睡眠中的电脑将完全无法被定位。另外，唤醒后Wi-Fi需要几秒钟才能重新连上。",
 
         setupTitle: "需要完成设置",
-        setupDescription: "BlueFizz 需要两个 Homebrew 小工具：blueutil（负责开关蓝牙）和 sleepwatcher（负责检测真正的睡眠/唤醒）。安装时会补上缺少的工具，并添加一个在睡眠和唤醒时工作的后台服务。",
+        setupDescription: "BlueFizz 需要一个很小的后台服务“sleepwatcher”，由它检测 Mac 的睡眠和唤醒。点「一键安装」就能装好。",
         setupPermissions: "安装结束时，macOS 会询问是否允许“sleepwatcher”使用蓝牙，请点「允许」，否则无法关闭蓝牙。macOS 可能还会问它能否接收按键，BlueFizz 用不到这个权限，可以拒绝。",
-        homebrewMissing: "未检测到 Homebrew，请先从 https://brew.sh 安装，然后重试。",
         installButton: "一键安装",
-        stepCheckHomebrew: "正在检查 Homebrew…",
-        stepInstallPackages: "正在安装缺少的 Homebrew 工具…",
-        mayTakeMinutes: "可能需要几分钟。",
-        stepWriteScripts: "正在安装睡眠/唤醒脚本…",
+        stepInstallService: "正在安装后台服务…",
         stepStartService: "正在启动后台服务…",
         stepVerify: "正在验证…",
         failedAtStep: "失败于步骤：",
-        brewErrorHint: "想看 Homebrew 的完整信息，可以在终端运行：%@",
 
         dependencyBrokenBanner: "自动切换当前不可用——缺少必要依赖或服务未运行。",
         fixDependencies: "修复依赖",

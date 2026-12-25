@@ -4,8 +4,8 @@
 #
 # Removes what the app added and nothing else. ~/.sleep and ~/.wakeup may be
 # your own, so they are only deleted if they are exactly what an older version
-# of the app wrote there. blueutil and sleepwatcher are only uninstalled if the
-# app's setup is what installed them.
+# of the app wrote there. Up to v0.2.2 the app used blueutil and sleepwatcher
+# from Homebrew. Those are only uninstalled if its setup had installed them.
 set -uo pipefail
 
 BUNDLE_ID="com.zhipengtang.btsleepguard"
@@ -14,7 +14,17 @@ AGENT_PLIST="$HOME/Library/LaunchAgents/$AGENT.plist"
 LOGIN_PLIST="$HOME/Library/LaunchAgents/$AGENT.login.plist"
 DATA_DIR="$HOME/Library/Application Support/BTSleepGuard"
 BREW=/opt/homebrew/bin/brew
-BLUEUTIL=/opt/homebrew/bin/blueutil
+BLUEUTIL="$DATA_DIR/blueutil"
+[ -x "$BLUEUTIL" ] || BLUEUTIL=/opt/homebrew/bin/blueutil
+
+# Same as SleepWakeService.usesHomebrew in the app: either its service runs the
+# tools from there, or this is v0.1.0, which had no service of its own.
+USES_HOMEBREW=0
+if [ -f "$AGENT_PLIST" ]; then
+  if grep -q /opt/homebrew/ "$AGENT_PLIST"; then USES_HOMEBREW=1; fi
+elif grep -qs "BUNDLE_ID=$BUNDLE_ID" "$HOME/.sleep" "$HOME/.wakeup"; then
+  USES_HOMEBREW=1
+fi
 
 # Same list as LegacySetup.ourScripts in the app.
 OLD_SCRIPT_HASHES="
@@ -72,7 +82,7 @@ KEEP=""
 for package in blueutil sleepwatcher; do
   [ -e "/opt/homebrew/opt/$package" ] || continue
   if ! echo "$INSTALLED_BY_SETUP" | grep -qw "$package"; then
-    KEEP="$KEEP $package"
+    if [ "$USES_HOMEBREW" = 1 ]; then KEEP="$KEEP $package"; fi
   elif [ "$package" = sleepwatcher ] && /bin/launchctl list homebrew.mxcl.sleepwatcher >/dev/null 2>&1; then
     KEEP="$KEEP $package"
   else
@@ -88,7 +98,7 @@ if [ -n "$REMOVE" ]; then
   "$BREW" cleanup -s $REMOVE 2>/dev/null || true
 fi
 
-echo "==> Removing scripts, state files, preferences and history"
+echo "==> Removing tools, scripts, state files, preferences and history"
 rm -rf "$DATA_DIR"
 defaults delete "$BUNDLE_ID" 2>/dev/null || true
 

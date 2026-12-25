@@ -68,8 +68,6 @@ With both on, your Mac sleeps in airplane mode. The menu bar icon shows which on
 3. Click the <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> icon in the menu bar, then click **Install**. When macOS asks about Bluetooth, click **Allow**. When it asks about keystrokes, you can deny it.
 4. Turn on the switches you want. That's it. If you want BlueFizz to start by itself after a restart, also turn on **Launch at Login** under **More**.
 
-**Install** needs [Homebrew](https://brew.sh), a free tool for installing software. If you don't have it yet, get it first: [download its installer](https://github.com/Homebrew/brew/releases/latest/download/Homebrew.pkg), double-click it, and click Continue until it's done.
-
 ## FAQ
 
 <details>
@@ -116,9 +114,6 @@ No. The Mac isn't asleep then, so Bluetooth and Wi-Fi stay on. They go off only 
 
 - A Mac with Apple silicon (M1 or later); Intel Macs aren't supported
 - macOS 13 or later
-- [Homebrew](https://brew.sh)
-
-Homebrew's installer doesn't work on macOS 13 and 14. Use the command on its home page there instead. On macOS 13, you also need to install Xcode first.
 
 </details>
 
@@ -153,7 +148,7 @@ xattr -cr /Applications/BlueFizz.app
 - two small tools: `blueutil` (turns Bluetooth on and off) and `sleepwatcher` (notices sleep and wake)
 - a few small scripts and two background services; when macOS says that background items called `sleepwatcher` were added, that's them
 
-Uninstalling removes all of it, except for tools you already had. If you use sleepwatcher for scripts of your own, they aren't affected.
+Uninstalling removes all of it. If you use a `sleepwatcher` of your own to run scripts, it isn't affected.
 
 </details>
 
@@ -196,4 +191,4 @@ cp -R dist/BlueFizz.app /Applications/
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). BlueFizz comes with [blueutil](https://github.com/toy/blueutil) (MIT) and [sleepwatcher](https://www.bernhard-baehr.de) (GPL-3.0 or later), two separate programs that others wrote. Their licenses and source code are in the [ThirdParty](ThirdParty) folder.

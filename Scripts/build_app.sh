@@ -20,6 +20,17 @@ cp "Resources/AppIcon.icns" "${APP_BUNDLE}/Contents/Resources/AppIcon.icns"
 cp "Resources/MenuBarIcon.png" "${APP_BUNDLE}/Contents/Resources/MenuBarIcon.png"
 chmod +x "${APP_BUNDLE}/Contents/MacOS/${APP_NAME}"
 
+# blueutil and sleepwatcher go in exactly as they are in ThirdParty. Building or
+# signing them again here could change them, and then macOS would ask every user
+# about Bluetooth once more (see ThirdParty/build.sh). Their licenses and their
+# source code have to come along, too.
+echo "==> Adding blueutil and sleepwatcher"
+mkdir -p "${APP_BUNDLE}/Contents/Helpers"
+cp ThirdParty/blueutil/blueutil ThirdParty/sleepwatcher/sleepwatcher "${APP_BUNDLE}/Contents/Helpers/"
+cp -R ThirdParty "${APP_BUNDLE}/Contents/Resources/ThirdParty"
+rm "${APP_BUNDLE}/Contents/Resources/ThirdParty/blueutil/blueutil" \
+    "${APP_BUNDLE}/Contents/Resources/ThirdParty/sleepwatcher/sleepwatcher"
+
 # macOS decides which generation of AppKit/SwiftUI behavior an app gets from
 # the SDK version recorded in its binary. SwiftPM's "swiftbuild" backend (the
 # default since Swift 6.4) records the deployment target (13.0) there instead
@@ -48,7 +59,10 @@ echo "==> Ad-hoc code signing"
 codesign --force --sign - --timestamp=none "${APP_BUNDLE}"
 
 echo "==> Verifying signature"
-codesign --verify --strict --verbose=2 "${APP_BUNDLE}"
+codesign --verify --strict --deep --verbose=2 "${APP_BUNDLE}"
+for tool in blueutil sleepwatcher; do
+    cmp "ThirdParty/${tool}/${tool}" "${APP_BUNDLE}/Contents/Helpers/${tool}"
+done
 
 echo "==> Stripping any quarantine attribute (harmless if none present)"
 xattr -dr com.apple.quarantine "${APP_BUNDLE}" 2>/dev/null || true

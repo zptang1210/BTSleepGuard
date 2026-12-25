@@ -12,7 +12,8 @@ struct MenuBarPopoverView: View {
     @State private var showFindMyConfirm = false
     @State private var showWiFiConfirm = false
     @State private var showUninstallConfirm = false
-    @State private var packagesToUninstall: [HomebrewPackage] = []
+    @State private var homebrewPackages: [HelperTool] = []
+    @State private var packagesToUninstall: [HelperTool] = []
     @State private var isRunningUninstall = false
     @State private var uninstallProgressText = ""
 
@@ -134,11 +135,11 @@ struct MenuBarPopoverView: View {
 
     /// The Homebrew packages the uninstall doesn't touch. Also correct once
     /// it is done, when the others are no longer installed.
-    private var remainingPackages: [HomebrewPackage] {
-        HomebrewPackage.allCases.filter { $0.isInstalled && !packagesToUninstall.contains($0) }
+    private var remainingPackages: [HelperTool] {
+        homebrewPackages.filter { $0.isInHomebrew && !packagesToUninstall.contains($0) }
     }
 
-    private func names(_ packages: [HomebrewPackage]) -> String {
+    private func names(_ packages: [HelperTool]) -> String {
         packages.map(\.rawValue).joined(separator: ", ")
     }
 
@@ -323,6 +324,7 @@ struct MenuBarPopoverView: View {
                     .buttonStyle(.plain)
 
                     Button(s.uninstallEverything) {
+                        homebrewPackages = DependencyInstaller.homebrewPackages
                         packagesToUninstall = DependencyInstaller.packagesToUninstall
                         showUninstallConfirm = true
                     }

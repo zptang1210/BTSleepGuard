@@ -50,15 +50,32 @@ enum BluetoothAccess {
 enum SleepWakeService {
     static let label = "\(AppIdentifiers.bundleID).sleepwatcher"
     private static let loginLabel = "\(label).login"
-    /// Homebrew keeps this path pointing at whichever version is installed.
-    static let sleepwatcherPath = "/opt/homebrew/opt/sleepwatcher/sbin/sleepwatcher"
-    static let blueutilPath = "/opt/homebrew/bin/blueutil"
 
     private static let domain = "gui/\(getuid())"
     private static var agentURL: URL { agentURL(label) }
     private static func agentURL(_ label: String) -> URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    }
+
+    /// Whether the service runs Homebrew's blueutil and sleepwatcher instead of
+    /// the app's own. That is how setup did it up to v0.2.2, and a Mac that was
+    /// set up then stays with it for as long as both are there. Changing over
+    /// would only make macOS ask about Bluetooth once more.
+    static var usesHomebrew: Bool {
+        guard HelperTool.allCases.allSatisfy(\.isInHomebrew) else { return false }
+        guard let agent = NSDictionary(contentsOf: agentURL) else {
+            // v0.1.0 had no agent of its own, it used Homebrew's service.
+            return LegacySetup.isPresent
+        }
+        return (agent["ProgramArguments"] as? [String])?.first == HelperTool.sleepwatcher.homebrewPath
+    }
+
+    private static var sleepwatcherPath: String {
+        usesHomebrew ? HelperTool.sleepwatcher.homebrewPath : HelperTool.sleepwatcher.copy.path
+    }
+    private static var blueutilPathInShell: String {
+        usesHomebrew ? HelperTool.blueutil.homebrewPath : "\(AppFiles.folderInShell)/\(HelperTool.blueutil.rawValue)"
     }
 
     private static var agentDefinition: [String: Any] {
@@ -86,6 +103,12 @@ enum SleepWakeService {
     static var isInstalled: Bool { FileManager.default.fileExists(atPath: agentURL.path) }
     static var isRunning: Bool { isLoaded(label) }
 
+    static var toolsInstalled: Bool {
+        usesHomebrew || HelperTool.allCases.allSatisfy {
+            FileManager.default.isExecutableFile(atPath: $0.copy.path)
+        }
+    }
+
     static var scriptsInstalled: Bool {
         FileManager.default.isExecutableFile(atPath: AppFiles.sleepScript.path)
             && FileManager.default.isExecutableFile(atPath: AppFiles.wakeScript.path)
@@ -112,6 +135,9 @@ enum SleepWakeService {
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: AppFiles.folder, withIntermediateDirectories: true)
+            if !usesHomebrew {
+                for tool in HelperTool.allCases { try tool.putCopyInPlace() }
+            }
             for (url, content) in [
                 (AppFiles.sleepScript, sleepScript),
                 (AppFiles.wakeScript, wakeScript),
@@ -155,11 +181,12 @@ enum SleepWakeService {
     }
 
     /// Called on every app launch once set up. Setup runs only once, so
-    /// without this an updated app would keep running the scripts that the
-    /// originally installed version wrote.
+    /// without this an updated app would keep running the scripts and tools that
+    /// the originally installed version put there.
     static func update() {
         let agentChanged = NSDictionary(contentsOf: agentURL)?.isEqual(to: agentDefinition) != true
-        if writeFiles() == nil, agentChanged || !isRunning, !isSwitchedOffInSettings {
+        let toolsChanged = !usesHomebrew && !HelperTool.allCases.allSatisfy(\.isCopied)
+        if writeFiles() == nil, agentChanged || toolsChanged || !isRunning, !isSwitchedOffInSettings {
             _ = start()
         }
     }
@@ -270,13 +297,14 @@ enum SleepWakeService {
 
     /// Shared by both scripts: paths, the settings the app persists to
     /// UserDefaults, and small helpers.
-    private static let scriptPreamble = """
+    private static var scriptPreamble: String { """
     #!/bin/bash
     # Written by BlueFizz and rewritten every time the app starts, so don't edit
     # it. To run commands of your own on sleep and wake, put them in ~/.sleep
-    # and ~/.wakeup and run: brew services start sleepwatcher
+    # and ~/.wakeup and use the sleepwatcher service from Homebrew:
+    # brew install sleepwatcher && brew services start sleepwatcher
     # The app leaves those two files alone.
-    BLUEUTIL=\(blueutilPath)
+    BLUEUTIL="\(blueutilPathInShell)"
     NETWORKSETUP=/usr/sbin/networksetup
     BUNDLE_ID=\(AppIdentifiers.bundleID)
     DATA_DIR="\(AppFiles.folderInShell)"
@@ -301,7 +329,7 @@ enum SleepWakeService {
     }
     wifi_power() { "$NETWORKSETUP" -getairportpower "$1" 2>/dev/null | awk '{print $NF}'; }
 
-    """
+    """ }
 
     /// Shared tail: applies the log retention setting, then a hard cap.
     private static let scriptLogCleanup = """
@@ -319,7 +347,7 @@ enum SleepWakeService {
 
     """
 
-    private static let sleepScript = scriptPreamble + """
+    private static var sleepScript: String { scriptPreamble + """
 
     [ "$BT_ENABLED" != "1" ] && [ "$WIFI_ENABLED" != "1" ] && exit 0
 
@@ -375,9 +403,9 @@ enum SleepWakeService {
       fi
     fi
 
-    """ + scriptLogCleanup
+    """ + scriptLogCleanup }
 
-    private static let wakeScript = scriptPreamble + """
+    private static var wakeScript: String { scriptPreamble + """
 
     # A marker is honored no matter what the settings say by now: it means
     # sleep.sh switched that radio off, and undoing that is always right.
@@ -416,10 +444,10 @@ enum SleepWakeService {
       log "wakeRestore $RESULT"
     fi
 
-    """ + scriptLogCleanup
+    """ + scriptLogCleanup }
 
     /// Not for sleep or wake, see checkBluetoothAccess().
-    private static let accessScript = scriptPreamble + """
+    private static var accessScript: String { scriptPreamble + """
 
     # What macOS says about the access to Bluetooth. 0: the user hasn't been
     # asked yet, 1 and 2: no, 3: yes. This by itself doesn't make it ask.
@@ -447,5 +475,5 @@ enum SleepWakeService {
     esac
     report "$ACCESS"
 
-    """
+    """ }
 }
