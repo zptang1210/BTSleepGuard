@@ -11,9 +11,10 @@
   Mac 睡眠时自动关闭蓝牙和 Wi-Fi，唤醒后自动恢复。
 </p>
 
-<p align="center">
-  <a href="https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg"><img src="docs/images/download-zh.png" width="212" height="46" alt="下载 macOS 版"></a>
-</p>
+> [!NOTE]
+> **这是 BlueFizz 的实验版。** 需要的工具它都自带了，不用先装 [Homebrew](https://brew.sh)。目前只在一台 Mac 上试过，还需要更多测试，尤其是在没装过 Homebrew 的 Mac 上。遇到问题，欢迎[提 issue](https://github.com/zptang1210/BlueFizz/issues)。
+>
+> 只是想正常使用的话，请用[正式版](https://github.com/zptang1210/BlueFizz/blob/main/README.zh-CN.md)。
 
 <p align="center">
   需要 macOS 13 或更新版本，Apple 芯片<br>
@@ -64,12 +65,31 @@ Mac 睡着以后，蓝牙和 Wi-Fi 还在工作，有时会添麻烦：
 
 ## 安装
 
-1. [下载 BlueFizz](https://github.com/zptang1210/BlueFizz/releases/latest/download/BlueFizz.dmg)，打开下载好的文件，把里面的 BlueFizz 拖到旁边的 Applications 文件夹里。
-2. 打开 BlueFizz。第一次会被 macOS 拦下：点“完成”，再到“系统设置 → 隐私与安全性”，在靠下的位置点“仍要打开”。
+实验版还没有现成的安装包，要在自己的 Mac 上生成一个：
+
+1. 打开“终端”，粘贴下面几行，按回车。如果 macOS 提示安装“命令行开发者工具”，点“安装”，装好后再粘贴一次。
+
+   ```
+   git clone -b experimental https://github.com/zptang1210/BlueFizz.git
+   cd BlueFizz
+   ./Scripts/build_app.sh
+   open dist
+   ```
+
+2. 这时会弹出一个窗口，里面有 BlueFizz。把它拖进“应用程序”文件夹，再从那里打开。如果已经装过 BlueFizz，要先退出它（更多 → 退出），问到时点“替换”。
 3. 点菜单栏里的 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> 图标，点“一键安装”。macOS 问能不能用蓝牙，点“允许”；问能不能接收按键，拒绝就行。
 4. 打开你想用的开关，就好了。想让 BlueFizz 每次开机都自动运行，再打开“更多”里的“开机自动启动”。
 
 ## 常见问题
+
+<details>
+<summary><b>和正式版有什么不同？</b></summary>
+
+BlueFizz 要用到两个别人写的小工具：`blueutil` 和 `sleepwatcher`。正式版通过 Homebrew 安装它们，所以要先装 Homebrew；实验版直接自带。
+
+如果你已经装好了正式版，换成实验版后，BlueFizz 会继续用 Homebrew 的工具。想试自带的，先选“更多 → 完全卸载…”，再装实验版。
+
+</details>
 
 <details>
 <summary><b>合上盖子后，耳机为什么还会自动连上 Mac？</b></summary>
@@ -119,21 +139,6 @@ pmset -g log | grep wifibt
 </details>
 
 <details>
-<summary><b>第一次打开，为什么会被拦下？</b></summary>
-
-因为 BlueFizz 还没有经过苹果的公证，macOS 会先拦下这样的应用，要你自己放行。每个版本只需要一次。
-
-macOS 13 和 14 上，可以右键点 BlueFizz，选“打开”，再点一次“打开”。
-
-习惯用“终端”的话，也可以运行这一行来放行：
-
-```
-xattr -cr /Applications/BlueFizz.app
-```
-
-</details>
-
-<details>
 <summary><b>安装时 macOS 问的两个权限是什么？</b></summary>
 
 - **使用蓝牙**：要允许，不然关不掉蓝牙。不小心点了“不允许”，可以在“系统设置 → 隐私与安全性 → 蓝牙”里打开“BlueFizz Helper”。
@@ -165,7 +170,16 @@ xattr -cr /Applications/BlueFizz.app
 <details>
 <summary><b>怎么更新？</b></summary>
 
-先退出 BlueFizz（更多 → 退出），再按上面的第 1、2 步装新版本，问到时点“替换”。你的设置都会保留。
+先退出 BlueFizz（更多 → 退出），再在“终端”里运行：
+
+```
+cd BlueFizz
+git pull
+./Scripts/build_app.sh
+open dist
+```
+
+然后把新的 BlueFizz 拖进“应用程序”文件夹，问到时点“替换”。你的设置都会保留。
 
 </details>
 
@@ -174,19 +188,9 @@ xattr -cr /Applications/BlueFizz.app
 
 点菜单栏图标，选择“更多 → 完全卸载…”。
 
-不要直接把应用拖进废纸篓，那样后台服务会留下来。已经拖了也没关系：重新下载并打开 BlueFizz，再选“完全卸载…”。
+不要直接把应用拖进废纸篓，那样后台服务会留下来。已经拖了也没关系：按上面的步骤重新装一次，再选“完全卸载…”。
 
-应用打不开的话，可以下载本仓库，在文件夹里运行 `bash Scripts/uninstall.sh`。
-
-</details>
-
-<details>
-<summary><b>怎么从源码构建？</b></summary>
-
-```
-./Scripts/build_app.sh
-cp -R dist/BlueFizz.app /Applications/
-```
+应用打不开的话，在生成它的那个文件夹里运行 `bash Scripts/uninstall.sh`。
 
 </details>
 
