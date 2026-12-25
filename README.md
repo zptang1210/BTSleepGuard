@@ -16,6 +16,10 @@
 > If you just want to use BlueFizz, take the [regular version](https://github.com/zptang1210/BlueFizz#readme).
 
 <p align="center">
+  <a href="https://github.com/zptang1210/BlueFizz/releases/download/v0.3.0-beta.1/BlueFizz.dmg"><img src="docs/images/download-en.png" width="212" height="46" alt="Download for macOS"></a>
+</p>
+
+<p align="center">
   macOS 13 or later, Apple silicon<br>
   <b>English</b> | <a href="README.zh-CN.md">简体中文</a>
 </p>
@@ -64,18 +68,8 @@ With both on, your Mac sleeps in airplane mode. The menu bar icon shows which on
 
 ## Installation
 
-There's no ready-made download of the experimental version yet, so you build it on your own Mac:
-
-1. Open Terminal, paste these lines and press Return. If macOS offers to install the command line developer tools, click **Install**, and paste the lines again when that's done.
-
-   ```
-   git clone -b experimental https://github.com/zptang1210/BlueFizz.git
-   cd BlueFizz
-   ./Scripts/build_app.sh
-   open dist
-   ```
-
-2. A window opens with BlueFizz in it. Drag it into your Applications folder and open it there. If you already have BlueFizz, quit it first (More → Quit), and click **Replace** when asked.
+1. [Download the experimental version](https://github.com/zptang1210/BlueFizz/releases/download/v0.3.0-beta.1/BlueFizz.dmg), open the file, and drag BlueFizz onto the Applications folder next to it.
+2. Open BlueFizz. The first time, macOS blocks it: click **Done**, then go to System Settings → Privacy & Security and click **Open Anyway** further down.
 3. Click the <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/menubar-off-dark.png"><img src="docs/images/menubar-off.png" width="22" height="22" align="absmiddle" alt="BlueFizz"></picture> icon in the menu bar, then click **Install**. When macOS asks about Bluetooth, click **Allow**. When it asks about keystrokes, you can deny it.
 4. Turn on the switches you want. That's it. If you want BlueFizz to start by itself after a restart, also turn on **Launch at Login** under **More**.
 
@@ -138,6 +132,21 @@ No. The Mac isn't asleep then, so Bluetooth and Wi-Fi stay on. They go off only 
 </details>
 
 <details>
+<summary><b>Why does macOS block it the first time?</b></summary>
+
+Because BlueFizz hasn't been notarized by Apple yet. macOS blocks apps like that until you allow them. You only need to do this once for each version.
+
+On macOS 13 and 14, you can right-click BlueFizz, choose **Open**, and click **Open** again.
+
+If you prefer Terminal, this line does the same:
+
+```
+xattr -cr /Applications/BlueFizz.app
+```
+
+</details>
+
+<details>
 <summary><b>What are the two permissions macOS asks about?</b></summary>
 
 - **Bluetooth:** please allow it, or BlueFizz can't turn Bluetooth off. If you clicked Don't Allow by mistake, turn on BlueFizz Helper in System Settings → Privacy & Security → Bluetooth.
@@ -169,16 +178,7 @@ To have it start by itself whenever you log in, turn on Launch at Login under Mo
 <details>
 <summary><b>How do I update it?</b></summary>
 
-Quit BlueFizz (More → Quit) and run this in Terminal:
-
-```
-cd BlueFizz
-git pull
-./Scripts/build_app.sh
-open dist
-```
-
-Then drag the new BlueFizz into your Applications folder and click **Replace** when asked. Your settings stay as they are.
+Quit BlueFizz (More → Quit), then do steps 1 and 2 above with the new version, and click **Replace** when asked. Your settings stay as they are.
 
 </details>
 
@@ -187,9 +187,19 @@ Then drag the new BlueFizz into your Applications folder and click **Replace** w
 
 Click the menu bar icon and choose More → Uninstall Everything….
 
-Don't just drag the app to the Trash, because the background services would stay behind. If you already did, install it again as described above, then choose Uninstall Everything….
+Don't just drag the app to the Trash, because the background services would stay behind. If you already did, download and open BlueFizz again, then choose Uninstall Everything….
 
-If the app won't open, run `bash Scripts/uninstall.sh` in the folder that you built it in.
+If the app won't open, download this repository and run `bash Scripts/uninstall.sh` inside the folder.
+
+</details>
+
+<details>
+<summary><b>How do I build it from source?</b></summary>
+
+```
+./Scripts/build_app.sh
+cp -R dist/BlueFizz.app /Applications/
+```
 
 </details>
 
